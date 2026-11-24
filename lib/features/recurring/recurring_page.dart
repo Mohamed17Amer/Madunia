@@ -158,6 +158,10 @@ class _EditorState extends State<_Editor> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    if (!_all && _ids.isEmpty) {
+      showSnack(context, context.t('err_pick_targets'), error: true);
+      return;
+    }
     setState(() => _busy = true);
     final per = <String, double>{};
     _per.forEach((k, c) {
@@ -263,6 +267,29 @@ class _EditorState extends State<_Editor> {
               onChanged: (v) => setState(() => _all = v),
               title: Text(context.t('all_residents')),
             ),
+            if (!_all)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tf('n_residents', {'n': _ids.length}),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (_ids.length == d.residents.length) {
+                        _ids.clear();
+                      } else {
+                        _ids.addAll(d.residents.map((r) => r.id));
+                      }
+                    }),
+                    child: Text(context.t(
+                      _ids.length == d.residents.length ? 'unselect_all' : 'select_all',
+                    )),
+                  ),
+                ],
+              ),
             Text(context.t('per_user_hint'), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
             const Gap(6),
             for (final r in d.residents)

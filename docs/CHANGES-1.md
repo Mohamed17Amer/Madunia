@@ -63,3 +63,7 @@
 - جديد: كل `lib/` اتكتبت من جديد بهيكل `core/` + `features/`، و`test/logic_test.dart`، و`tool/check_dart.py`، و`tool/check_strings.py`، و`docs/`.
 - اتعدّل: `pubspec.yaml`، `android/`، `ios/`، `macos/`، `web/index.html`، `web/manifest.json`، `README.md`.
 - `lib/firebase_options.dart` و`android/app/google-services.json` **ما اتغيروش** (نفس مشروع Firebase).
+
+## fix01 (24 نوفمبر 2026)
+- البنود الثابتة: زرار "اختار الكل / إلغاء الكل" وعدّاد للسكان المختارين، ورسالة لو حفظت من غير ما تختار حد. (اتفحص syntax بس)
+- الأدمن القديم فاضل شغال، والدخول كأدمن من التطبيق العادي بحساب "مدير الشقة الأساسية" (التفاصيل في `DATA-MODEL.md`).
