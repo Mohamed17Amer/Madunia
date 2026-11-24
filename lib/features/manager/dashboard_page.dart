@@ -190,6 +190,7 @@ class _DashboardState extends State<_Dashboard> {
                     _Action(Icons.verified_rounded, context.t('payments'), () => context.push('$base/payments')),
                     _Action(Icons.menu_book_rounded, context.t('ledger'), () => context.push('$base/ledger')),
                     _Action(Icons.build_rounded, context.t('maintenance'), () => context.push('$base/maintenance')),
+                    _Action(Icons.forum_rounded, context.t('inquiries'), () => context.push('$base/inquiries')),
                     _Action(Icons.campaign_rounded, context.t('announce'), () => showBroadcastSheet(context, d)),
                     _Action(Icons.notification_important_rounded, context.t('remind_late'), _remindLate),
                     _Action(

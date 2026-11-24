@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/firebase/refs.dart';
@@ -10,11 +11,13 @@ import '../../core/models/app_user.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
+import '../../core/session/session_cubit.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../common/user_admin.dart';
 
 /// Platform owner console: numbers, migration, all apartments.
 class PlatformHomePage extends StatefulWidget {
@@ -158,6 +161,13 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                       ),
                       const Divider(height: 1),
                       ListTile(
+                        leading: const Icon(Icons.groups_rounded),
+                        title: Text(context.t('dev_manage')),
+                        subtitle: Text(context.t('dev_manage_hint')),
+                        onTap: () => context.push('/developers/manage'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         leading: const Icon(Icons.manage_search_rounded),
                         title: Text(context.t('all_users')),
                         onTap: () => context.push('/platform/users'),
@@ -241,6 +251,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final me = context.watch<SessionCubit>().state.user;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('all_users')), actions: const [ShotButton()]),
       floatingActionButton: FloatingActionButton(
@@ -292,7 +303,14 @@ class _AllUsersPageState extends State<AllUsersPage> {
                     Text(context.tf('n_users', {'n': list.length})),
                     const Gap(8),
                     for (final u in list)
-                      Card(
+                      ItemActions(
+                        shotName: 'user',
+                        copyText: () => [u.displayName, '@${u.uniqueName}', if (u.phoneNumber.isNotEmpty) u.phoneNumber].join('\n'),
+                        onEdit: () => context.push('/account/${u.id}'),
+                        onDelete: me != null && canDeleteUser(me, u)
+                            ? () => showDeleteUserFlow(context, me: me, target: u)
+                            : null,
+                        child: Card(
                         margin: const EdgeInsets.only(bottom: 6),
                         child: ListTile(
                           leading: Avatar(text: u.initials, color: u.avatarColor, size: 38),
@@ -307,6 +325,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
                               style: TextStyle(fontSize: 13, color: cs.onSurface)),
                           onTap: () => context.push('/account/${u.id}'),
                         ),
+                      ),
                       ),
                   ],
                 ),

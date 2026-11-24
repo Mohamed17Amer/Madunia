@@ -3,10 +3,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:madunia/core/models/app_user.dart';
 import 'package:madunia/core/models/bill_item.dart';
+import 'package:madunia/core/models/inquiry.dart';
 import 'package:madunia/core/models/records.dart';
 import 'package:madunia/core/models/recurring_template.dart';
 import 'package:madunia/core/services/auth_service.dart';
 import 'package:madunia/core/services/ledger_repo.dart';
+import 'package:madunia/features/developers/developers_pages.dart';
 import 'package:madunia/core/utils/arabic.dart';
 import 'package:madunia/core/utils/dates.dart';
 import 'package:madunia/core/utils/launch.dart';
@@ -197,5 +199,32 @@ void main() {
     test('max 12 letters before the suffix', () {
       expect(Usernames.base('abcdefghijklmnopq').length, 12);
     });
+  });
+
+  group('Inquiry', () {
+    test('parses messages and status', () {
+      final i = Inquiry.fromMap({
+        'userId': 'u1',
+        'userName': 'Ahmed',
+        'topic': 'bill',
+        'subject': 'Rent',
+        'status': 'answered',
+        'messages': [
+          {'byId': 'u1', 'byName': 'Ahmed', 'text': 'Why 1500?'},
+          {'byId': 'm1', 'byName': 'Mgr', 'text': 'Big room', 'fromManager': true},
+        ],
+      }, 'i1');
+      expect(i.messages.length, 2);
+      expect(i.messages.last.fromManager, isTrue);
+      expect(i.lastText, 'Big room');
+      expect(i.isOpen, isFalse);
+    });
+  });
+
+  test('developer links', () {
+    expect(DevLink.parse('github:mohamed')!.url, 'https://github.com/mohamed');
+    expect(DevLink.parse('linkedin:@ali')!.url, 'https://www.linkedin.com/in/ali');
+    expect(DevLink.parse('example.com')!.url, 'https://example.com');
+    expect(DevLink.parse(''), isNull);
   });
 }

@@ -88,6 +88,7 @@ class ItemActions extends StatefulWidget {
   final Widget child;
   final String Function() copyText;
   final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   final String shotName;
 
   const ItemActions({
@@ -95,6 +96,7 @@ class ItemActions extends StatefulWidget {
     required this.child,
     required this.copyText,
     this.onEdit,
+    this.onDelete,
     this.shotName = 'item',
   });
 
@@ -129,6 +131,15 @@ class _ItemActionsState extends State<ItemActions> {
               title: Text(context.t('screenshot_item')),
               onTap: () => Navigator.pop(context, 'shot'),
             ),
+            if (widget.onDelete != null)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error),
+                title: Text(
+                  context.t('delete'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
           ],
         ),
       ),
@@ -140,6 +151,8 @@ class _ItemActionsState extends State<ItemActions> {
         if (mounted) showSnack(context, context.t('copied'));
       case 'edit':
         widget.onEdit?.call();
+      case 'delete':
+        widget.onDelete?.call();
       case 'shot':
         // Wait for the sheet to close so it isn't in the picture.
         await Future<void>.delayed(const Duration(milliseconds: 350));

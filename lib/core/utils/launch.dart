@@ -29,6 +29,9 @@ class Launch {
   static Future<bool> call(String phone) =>
       launchUrl(Uri(scheme: 'tel', path: phone.trim()));
 
+  static Future<bool> email(String to) =>
+      launchUrl(Uri(scheme: 'mailto', path: to.trim()));
+
   static Future<bool> url(String url) {
     var u = url.trim();
     if (!u.startsWith('http')) u = 'https://$u';

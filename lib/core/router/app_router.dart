@@ -25,6 +25,8 @@ import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
+import '../../features/developers/developers_pages.dart';
+import '../../features/inquiries/inquiry_pages.dart';
 
 /// URL-based routes (with ids in the path) so a browser refresh on the web
 /// lands on the same page.
@@ -37,7 +39,7 @@ GoRouter buildRouter(SessionCubit session) {
       final loc = state.matchedLocation;
       if (st == SessionStatus.unknown) return loc == '/splash' ? null : '/splash';
       final loggedIn = st == SessionStatus.loggedIn;
-      final open = loc == '/login' || loc == '/setup';
+      final open = loc == '/login' || loc == '/setup' || loc == '/developers';
       if (!loggedIn) return open ? null : '/login';
       if (loc == '/login' || loc == '/splash') return '/';
       return null;
@@ -51,6 +53,8 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/profile', builder: (_, _) => const ProfileStepperPage()),
       GoRoute(path: '/appearance', builder: (_, _) => const AppearancePage()),
       GoRoute(path: '/security', builder: (_, _) => const SecurityPage()),
+      GoRoute(path: '/developers', builder: (_, _) => const DevelopersPage()),
+      GoRoute(path: '/developers/manage', builder: (_, _) => const DevelopersAdminPage()),
       GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
       GoRoute(
         path: '/building/:bid',
@@ -145,6 +149,17 @@ GoRouter buildRouter(SessionCubit session) {
           GoRoute(
             path: 'activity',
             builder: (_, s) => ActivityPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'inquiries',
+            builder: (_, s) => InquiriesPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'inquiry/:iid',
+            builder: (_, s) => InquiryDetailPage(
+              aptId: s.pathParameters['aptId']!,
+              inquiryId: s.pathParameters['iid']!,
+            ),
           ),
           GoRoute(
             path: 'rules',

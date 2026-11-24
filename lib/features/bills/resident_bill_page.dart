@@ -16,6 +16,7 @@ import 'bill_tile.dart';
 import 'statement.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/utils/dates.dart';
+import '../common/user_admin.dart';
 
 /// One resident's bill. Used by the resident ("my bill") and by the manager.
 class ResidentBillPage extends StatelessWidget {
@@ -167,6 +168,16 @@ class _BillViewState extends State<_BillView> {
                               icon: const Icon(Icons.lock_reset_rounded),
                               label: Text(context.t('pin_reset')),
                               onPressed: _resetPin,
+                            ),
+                          ),
+                        if (canDeleteUser(d.me, r, apt: d.apt))
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                              icon: const Icon(Icons.person_remove_rounded),
+                              label: Text(context.t('stop_or_delete')),
+                              onPressed: () => showDeleteUserFlow(context, me: d.me, target: r),
                             ),
                           ),
                         const Gap(8),

@@ -16,6 +16,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/usernames.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../common/user_admin.dart';
 
 /// Full profile in steps. Used for:
 /// - my own profile (userId == null)
@@ -256,16 +257,16 @@ class _FormState extends State<_Form> {
     }
   }
 
+  bool get _canDelete =>
+      t != null &&
+      (canDeleteUser(widget.me, t!) ||
+          (widget.me.role == UserRole.buildingOwner &&
+              t!.id != widget.me.id &&
+              t!.role.rank < UserRole.buildingOwner.rank));
+
   Future<void> _deleteHard() async {
-    final typed = await promptText(
-      context,
-      title: context.t('delete_user_q'),
-      label: context.t('type_delete'),
-    );
-    if (!mounted || typed != context.t('delete_word')) return;
-    await _users.deleteHard(t!.id);
-    await const ActivityRepo().log(t!.apartmentId, widget.me, 'resident_deleted', t!.uniqueName);
-    if (mounted) Navigator.of(context).pop();
+    final changed = await showDeleteUserFlow(context, me: widget.me, target: t!);
+    if (changed && mounted) Navigator.of(context).pop();
   }
 
   Step _mk(int i, String title, IconData icon, List<Widget> fields) => Step(
@@ -448,11 +449,11 @@ class _FormState extends State<_Form> {
               title: Text(context.t('account_active')),
               subtitle: Text(context.t('account_active_hint')),
             ),
-          if (!widget.isNew)
+          if (!widget.isNew && _canDelete)
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: cs.error),
-              icon: const Icon(Icons.delete_forever_rounded),
-              label: Text(context.t('delete_user')),
+              icon: const Icon(Icons.person_remove_rounded),
+              label: Text(context.t('stop_or_delete')),
               onPressed: _deleteHard,
             ),
         ]),

@@ -202,7 +202,12 @@ class _LoginPageState extends State<LoginPage> {
                     onPressed: () => context.push('/setup'),
                     child: Text(context.t('first_setup')),
                   ),
-                  const Gap(18),
+                  TextButton.icon(
+                    icon: const Icon(Icons.groups_rounded, size: 18),
+                    onPressed: () => context.push('/developers'),
+                    label: Text(context.t('dev_team')),
+                  ),
+                  const Gap(12),
                   const Center(child: PoweredBy()),
                 ],
               ),

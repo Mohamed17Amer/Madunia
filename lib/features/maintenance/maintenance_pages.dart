@@ -13,6 +13,8 @@ import '../../core/widgets/attachments.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
+import '../../core/models/inquiry.dart';
+import '../inquiries/inquiry_pages.dart';
 
 const _repo = MaintenanceRepo();
 
@@ -376,6 +378,23 @@ class _Detail extends StatelessWidget {
                 Text('${context.t('repair_cost')}: ${Money.format(req.cost)}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
+              if (!data.canManage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.help_outline_rounded),
+                    label: Text(context.t('iq_about_request')),
+                    onPressed: () => showNewInquirySheet(
+                      context,
+                      aptId: data.apt.id,
+                      me: data.me,
+                      managerId: data.apt.managerId,
+                      topic: InquiryTopic.maintenance,
+                      refId: req.id,
+                      refTitle: req.title,
+                    ),
+                  ),
+                ),
               SectionTitle(context.t('photos')),
               AttachmentStrip(
                 ownerPath: doc.path,

@@ -14,6 +14,8 @@ import '../../core/widgets/attachments.dart';
 import '../../core/widgets/ui.dart';
 import 'bill_tile.dart';
 import 'pay_sheet.dart';
+import '../../core/models/inquiry.dart';
+import '../inquiries/inquiry_pages.dart';
 
 /// Details of one bill line + the actions allowed for the viewer.
 Future<void> showBillSheet(
@@ -141,6 +143,26 @@ class _BillSheet extends StatelessWidget {
                 Navigator.pop(context);
                 showPaySheet(parent, item: item, me: me, apt: apt);
               },
+            ),
+          if (isMine)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.help_outline_rounded),
+                label: Text(context.t('iq_about_item')),
+                onPressed: () {
+                  Navigator.pop(context);
+                  showNewInquirySheet(
+                    parent,
+                    aptId: apt.id,
+                    me: me,
+                    managerId: apt.managerId,
+                    topic: InquiryTopic.bill,
+                    refId: item.id,
+                    refTitle: item.recordName,
+                  );
+                },
+              ),
             ),
           if (isMine && item.isClaimed)
             Padding(

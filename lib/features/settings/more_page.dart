@@ -62,6 +62,7 @@ class MorePage extends StatelessWidget {
                 _Item(Icons.notifications_rounded, context.t('notifications'), () => context.push('/notifications')),
                 if (apt != null) ...[
                   _Item(Icons.rule_rounded, context.t('rules'), () => context.push('/apt/${apt.id}/rules')),
+                  _Item(Icons.forum_rounded, context.t('inquiries'), () => context.push('/apt/${apt.id}/inquiries')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.push('/apt/${apt.id}/resident/${me.id}')),
                 ],
@@ -78,6 +79,7 @@ class MorePage extends StatelessWidget {
                 ),
                 _Item(Icons.switch_account_rounded, context.t('switch_user'), () => showSwitchUserSheet(context)),
                 _Item(Icons.palette_rounded, context.t('appearance'), () => context.push('/appearance')),
+                _Item(Icons.groups_rounded, context.t('dev_team'), () => context.push('/developers')),
                 _Item(
                   Icons.translate_rounded,
                   context.isAr ? 'English' : 'العربية',

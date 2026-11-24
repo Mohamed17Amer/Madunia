@@ -19,6 +19,7 @@ class NotificationsPage extends StatelessWidget {
     'maintenance' => Icons.build_rounded,
     'announcement' => Icons.campaign_rounded,
     'reminder' => Icons.alarm_rounded,
+    'inquiry' => Icons.forum_rounded,
     _ => Icons.notifications_rounded,
   };
 

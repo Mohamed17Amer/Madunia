@@ -9,6 +9,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
+import '../common/user_admin.dart';
 
 class ResidentsPage extends StatelessWidget {
   final String aptId;
@@ -97,6 +98,9 @@ class _ListState extends State<_List> {
                       '${context.t('statement_net')}: ${Money.format(r.netDue > 0 ? r.netDue : 0)}',
                     ].join('\n'),
                     onEdit: d.canManage ? () => context.push('/apt/${d.apt.id}/resident/${r.id}/edit') : null,
+                    onDelete: canDeleteUser(d.me, r, apt: d.apt)
+                        ? () => showDeleteUserFlow(context, me: d.me, target: r)
+                        : null,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: _ResidentCard(resident: r, data: d),
