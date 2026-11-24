@@ -10,6 +10,7 @@ import '../../core/services/users_repo.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/ui.dart';
+import 'pin_widgets.dart';
 
 /// Brand mark drawn in code (no image files needed).
 class BrandMark extends StatelessWidget {
@@ -89,11 +90,18 @@ class _LoginPageState extends State<LoginPage> {
       _busy = true;
       _error = null;
     });
-    final r = await context.read<SessionCubit>().login(name);
+    final cubit = context.read<SessionCubit>();
+    final r = await attemptWithPin(
+      context,
+      accountName: name,
+      attempt: (pin) => cubit.login(name, pin: pin),
+    );
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = r.ok ? null : context.t(r.errorKey ?? 'err_generic');
+      _error = r.ok || r.errorKey == 'pin_cancelled'
+          ? null
+          : context.t(r.errorKey ?? 'err_generic');
     });
   }
 

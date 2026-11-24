@@ -9,6 +9,7 @@ import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../auth/pin_widgets.dart';
 
 /// Profile, switch user, appearance, language, logout.
 class MorePage extends StatelessWidget {
@@ -67,6 +68,12 @@ class MorePage extends StatelessWidget {
               ]),
               const Gap(12),
               _Group(children: [
+                _Item(
+                  me.hasPin ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  context.t(me.hasPin ? 'pin_on' : 'pin_off'),
+                  () => context.push('/security'),
+                  color: me.hasPin ? null : const Color(0xFFC0563A),
+                ),
                 _Item(Icons.switch_account_rounded, context.t('switch_user'), () => showSwitchUserSheet(context)),
                 _Item(Icons.palette_rounded, context.t('appearance'), () => context.push('/appearance')),
                 _Item(
@@ -157,8 +164,17 @@ Future<void> showSwitchUserSheet(BuildContext context) => showAppSheet<void>(
                     ? null
                     : () async {
                         final cubit = context.read<SessionCubit>();
-                        Navigator.pop(context);
-                        await cubit.switchTo(a);
+                        final r = await attemptWithPin(
+                          context,
+                          accountName: a.displayName,
+                          attempt: (pin) => cubit.switchTo(a, pin: pin),
+                        );
+                        if (!context.mounted) return;
+                        if (r.ok) {
+                          Navigator.pop(context);
+                        } else if (r.errorKey != 'pin_cancelled') {
+                          showSnack(context, context.t(r.errorKey ?? 'err_generic'), error: true);
+                        }
                       },
               ),
             ),

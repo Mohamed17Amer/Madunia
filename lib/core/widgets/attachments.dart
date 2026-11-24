@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,9 +19,22 @@ class PickedFile {
   const PickedFile(this.bytes, this.name, this.mime);
 }
 
-/// Camera or gallery, compressed on the device.
+enum _PickFrom { camera, gallery, file }
+
+String _mimeFor(String name) {
+  final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+  return switch (ext) {
+    'pdf' => 'application/pdf',
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    _ => 'application/octet-stream',
+  };
+}
+
+/// Camera / gallery (compressed on the device) or a file (PDF or image).
 Future<PickedFile?> pickPhoto(BuildContext context) async {
-  final source = await showAppSheet<ImageSource>(
+  final from = await showAppSheet<_PickFrom>(
     context,
     Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
@@ -31,20 +45,36 @@ Future<PickedFile?> pickPhoto(BuildContext context) async {
             ListTile(
               leading: const Icon(Icons.photo_camera_rounded),
               title: Text(context.t('camera')),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
+              onTap: () => Navigator.pop(context, _PickFrom.camera),
             ),
           ListTile(
             leading: const Icon(Icons.photo_library_rounded),
             title: Text(context.t('gallery')),
-            onTap: () => Navigator.pop(context, ImageSource.gallery),
+            onTap: () => Navigator.pop(context, _PickFrom.gallery),
+          ),
+          ListTile(
+            leading: const Icon(Icons.picture_as_pdf_rounded),
+            title: Text(context.t('pick_file')),
+            subtitle: Text(context.t('pick_file_hint')),
+            onTap: () => Navigator.pop(context, _PickFrom.file),
           ),
         ],
       ),
     ),
   );
-  if (source == null) return null;
+  if (from == null) return null;
+  if (from == _PickFrom.file) {
+    final f = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+    );
+    if (f == null) return null;
+    final bytes = await f.readAsBytes();
+    final name = f.name.isEmpty ? 'file.pdf' : f.name;
+    return PickedFile(bytes, name, _mimeFor(name));
+  }
   final x = await ImagePicker().pickImage(
-    source: source,
+    source: from == _PickFrom.camera ? ImageSource.camera : ImageSource.gallery,
     maxWidth: 1600,
     maxHeight: 1600,
     imageQuality: 72,
@@ -196,7 +226,7 @@ class _Thumb extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: bytes == null
               ? null
-              : () => openImageViewer(context, bytes, meta.name, onDelete: onDelete),
+              : () => openAttachment(context, meta, bytes, onDelete: onDelete),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: Container(
@@ -212,7 +242,27 @@ class _Thumb extends StatelessWidget {
                     )
                   : meta.isImage
                   ? Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true)
-                  : const Icon(Icons.insert_drive_file_rounded),
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          meta.mime == 'application/pdf'
+                              ? Icons.picture_as_pdf_rounded
+                              : Icons.insert_drive_file_rounded,
+                          color: cs.error,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            meta.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 10),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         );
@@ -230,7 +280,67 @@ Future<void> openAttachmentById(BuildContext context, String id) async {
     return;
   }
   final bytes = await repo.load(meta);
-  if (context.mounted) openImageViewer(context, bytes, meta.name);
+  if (context.mounted) openAttachment(context, meta, bytes);
+}
+
+/// Images open in the viewer; other files (PDF) can be saved / downloaded.
+void openAttachment(
+  BuildContext context,
+  AttachmentMeta meta,
+  Uint8List bytes, {
+  VoidCallback? onDelete,
+}) {
+  if (meta.isImage) {
+    openImageViewer(context, bytes, meta.name, onDelete: onDelete);
+    return;
+  }
+  showAppSheet<void>(
+    context,
+    Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.picture_as_pdf_rounded, size: 36),
+            title: Text(meta.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${(bytes.length / 1024).toStringAsFixed(0)} KB · ${meta.uploadedByName}'),
+          ),
+          const Gap(8),
+          FilledButton.icon(
+            icon: const Icon(Icons.download_rounded),
+            label: Text(context.t('save_file')),
+            onPressed: () async {
+              try {
+                final out = await FilePicker.saveFile(
+                  dialogTitle: context.t('save_file'),
+                  fileName: meta.name,
+                  bytes: bytes,
+                );
+                if (out != null && context.mounted) showSnack(context, context.t('file_saved'));
+              } catch (_) {
+                if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
+              }
+            },
+          ),
+          if (onDelete != null) ...[
+            const Gap(8),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(context.t('delete')),
+              onPressed: () {
+                Navigator.pop(context);
+                onDelete();
+              },
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 void openImageViewer(

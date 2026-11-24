@@ -21,6 +21,7 @@ import '../../features/profile/profile_stepper_page.dart';
 import '../../features/recurring/recurring_page.dart';
 import '../../features/resident/rules_page.dart';
 import '../../features/settings/more_page.dart';
+import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
@@ -49,6 +50,7 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileStepperPage()),
       GoRoute(path: '/appearance', builder: (_, _) => const AppearancePage()),
+      GoRoute(path: '/security', builder: (_, _) => const SecurityPage()),
       GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
       GoRoute(
         path: '/building/:bid',

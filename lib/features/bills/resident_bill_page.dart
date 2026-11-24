@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/services/auth_service.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
@@ -85,6 +86,24 @@ class _BillViewState extends State<_BillView> {
     await Launch.whatsapp(phone, msg);
   }
 
+  /// Manager clears a resident's forgotten PIN; the resident sets a new one.
+  Future<void> _resetPin() async {
+    final r = widget.resident;
+    final ok = await confirm(
+      context,
+      title: context.t('pin_reset_q'),
+      message: context.tf('pin_reset_msg', {'name': r.displayName}),
+      okText: context.t('pin_reset'),
+    );
+    if (!ok || !mounted) return;
+    try {
+      await const AuthService().resetPinFor(widget.data.me, r);
+      if (mounted) showSnack(context, context.t('pin_reset_done'));
+    } catch (_) {
+      if (mounted) showSnack(context, context.t('err_generic'), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.data;
@@ -137,6 +156,16 @@ class _BillViewState extends State<_BillView> {
                             ],
                           ),
                         ],
+                        if (d.canManage && r.id != d.me.id && r.hasPin &&
+                            (d.me.isPlatformOwner || r.role.rank < d.me.role.rank))
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.lock_reset_rounded),
+                              label: Text(context.t('pin_reset')),
+                              onPressed: _resetPin,
+                            ),
+                          ),
                         const Gap(8),
                         TextButton.icon(
                           icon: const Icon(Icons.description_rounded),

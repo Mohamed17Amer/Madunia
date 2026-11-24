@@ -38,6 +38,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   late int _index = widget.initialTab;
   String? _lastUid;
+  bool _pinNudgeHidden = false;
 
   @override
   void initState() {
@@ -159,6 +160,30 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
 
+    // Managers and owners hold everyone's money data: nudge them to lock it.
+    final nudge = me.isManager && !me.hasPin && !_pinNudgeHidden;
+    final content = nudge
+        ? Column(
+            children: [
+              Material(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.lock_open_rounded),
+                  title: Text(context.t('pin_nudge')),
+                  onTap: () => context.push('/security'),
+                  trailing: IconButton(
+                    tooltip: context.t('later'),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(() => _pinNudgeHidden = true),
+                  ),
+                ),
+              ),
+              Expanded(child: body),
+            ],
+          )
+        : body;
+
     return FreshNotificationListener(
       child: Scaffold(
         appBar: AppBar(
@@ -190,10 +215,10 @@ class _HomeShellState extends State<HomeShell> {
                     ],
                   ),
                   const VerticalDivider(width: 1),
-                  Expanded(child: body),
+                  Expanded(child: content),
                 ],
               )
-            : body,
+            : content,
         bottomNavigationBar: wide
             ? null
             : NavigationBar(

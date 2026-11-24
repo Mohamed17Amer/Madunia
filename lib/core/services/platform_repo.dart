@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../firebase/refs.dart';
@@ -120,5 +123,52 @@ class PlatformRepo {
       'migrationReport': r.toString(),
     }, SetOptions(merge: true));
     return r;
+  }
+
+  /// Full backup of the data as JSON (read only, changes nothing).
+  /// File contents (attachment chunks) are not included, only their info.
+  Future<Uint8List> exportJson() async {
+    Object? clean(Object? v) {
+      if (v is Timestamp) return v.toDate().toUtc().toIso8601String();
+      if (v is DocumentReference) return v.path;
+      if (v is GeoPoint) return {'lat': v.latitude, 'lng': v.longitude};
+      if (v is Blob) return base64Encode(v.bytes);
+      if (v is Map) return v.map((k, e) => MapEntry(k.toString(), clean(e)));
+      if (v is List) return v.map(clean).toList();
+      return v;
+    }
+
+    Future<Map<String, Object?>> col(
+      CollectionReference<Map<String, dynamic>> ref, {
+      List<String> subs = const [],
+    }) async {
+      final out = <String, Object?>{};
+      final snap = await ref.get();
+      for (final d in snap.docs) {
+        final m = Map<String, Object?>.from(clean(d.data()) as Map);
+        for (final sub in subs) {
+          m['__$sub'] = await col(d.reference.collection(sub));
+        }
+        out[d.id] = m;
+      }
+      return out;
+    }
+
+    final data = <String, Object?>{
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'app': 'madunia-v2',
+      Refs.users: await col(Refs.usersCol(), subs: const [Refs.debitItems, Refs.ownedItems]),
+      Refs.monthlyDebits: await col(Refs.templatesCol()),
+      Refs.system: await col(Refs.db.collection(Refs.system)),
+      Refs.buildings: await col(Refs.buildingsCol()),
+      Refs.apartments: await col(
+        Refs.apartmentsCol(),
+        subs: const [Refs.ledger, Refs.maintenance, Refs.paymentClaims, Refs.activity],
+      ),
+      Refs.notifications: await col(Refs.notificationsCol()),
+      Refs.attachments: await col(Refs.attachmentsCol()),
+      Refs.platform: await col(Refs.db.collection(Refs.platform)),
+    };
+    return Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent(' ').convert(data)));
   }
 }

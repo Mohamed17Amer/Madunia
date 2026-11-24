@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../firebase/refs.dart';
 import '../models/apartment.dart';
 import '../models/app_user.dart';
+import '../services/auth_service.dart';
 import '../services/places_repo.dart';
 import '../services/recurring_service.dart';
 import '../services/users_repo.dart';
@@ -45,6 +46,9 @@ class LoginResult {
   final String? errorKey;
   const LoginResult.ok() : ok = true, errorKey = null;
   const LoginResult.fail(this.errorKey) : ok = false;
+
+  /// The account has a PIN: ask for it and call again with `pin:`.
+  bool get needsPin => errorKey == 'need_pin' || errorKey == 'err_pin_wrong';
 }
 
 /// Who is using the app right now, kept live from Firestore.
@@ -54,6 +58,11 @@ class SessionCubit extends Cubit<SessionState> {
   static const _users = UsersRepo();
   static const _places = PlacesRepo();
   static const _recurring = RecurringService();
+  static const _auth = AuthService();
+
+  // Local brake on top of Firebase's own throttling.
+  final Map<String, int> _wrongPins = {};
+  final Map<String, DateTime> _lockedUntil = {};
 
   StreamSubscription<AppUser?>? _userSub;
   StreamSubscription<Apartment?>? _aptSub;
@@ -69,7 +78,15 @@ class SessionCubit extends Cubit<SessionState> {
       return;
     }
     try {
+      await _auth.ready();
+      await _auth.ensureSession();
       final u = await _users.byId(current);
+      if (u != null && u.hasPin && !_auth.isSignedInAs(u)) {
+        // PIN session ended (signed out elsewhere / PIN reset): ask again.
+        await Prefs.setCurrentUserId(null);
+        emit(SessionState(status: SessionStatus.loggedOut, accounts: accounts));
+        return;
+      }
       if (u == null || !u.active) {
         await Prefs.setCurrentUserId(null);
         emit(SessionState(status: SessionStatus.loggedOut, accounts: accounts));
@@ -84,26 +101,64 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
-  Future<LoginResult> login(String username) async {
+  Future<LoginResult> login(String username, {String? pin}) async {
     try {
+      await _auth.ensureSession();
       final u = await _users.findByUsername(username);
       if (u == null) return const LoginResult.fail('err_user_not_found');
-      if (!u.active) return const LoginResult.fail('err_user_disabled');
-      await _activate(u);
-      return const LoginResult.ok();
+      return _enter(u, pin);
     } catch (e) {
       log('login failed: $e');
       return const LoginResult.fail('err_network');
     }
   }
 
-  Future<void> switchTo(SavedAccount a) async {
-    final u = await _users.byId(a.userId);
-    if (u == null || !u.active) {
-      await removeAccount(a.userId);
-      return;
+  Future<LoginResult> switchTo(SavedAccount a, {String? pin}) async {
+    try {
+      await _auth.ensureSession();
+      final u = await _users.byId(a.userId);
+      if (u == null || !u.active) {
+        await removeAccount(a.userId);
+        return const LoginResult.fail('err_user_not_found');
+      }
+      return _enter(u, pin);
+    } catch (e) {
+      log('switch failed: $e');
+      return const LoginResult.fail('err_network');
+    }
+  }
+
+  Future<LoginResult> _enter(AppUser u, String? pin) async {
+    if (!u.active) return const LoginResult.fail('err_user_disabled');
+    if (u.hasPin) {
+      if (!_auth.isSignedInAs(u)) {
+        if (pin == null) return const LoginResult.fail('need_pin');
+        final until = _lockedUntil[u.id];
+        if (until != null && until.isAfter(DateTime.now())) {
+          return const LoginResult.fail('err_pin_locked');
+        }
+        try {
+          await _auth.signInWithPin(u, pin);
+          _wrongPins.remove(u.id);
+        } on PinError catch (e) {
+          if (e.key == 'err_pin_wrong') {
+            final n = (_wrongPins[u.id] ?? 0) + 1;
+            _wrongPins[u.id] = n;
+            if (n >= 5) {
+              _wrongPins.remove(u.id);
+              _lockedUntil[u.id] = DateTime.now().add(const Duration(minutes: 1));
+              return const LoginResult.fail('err_pin_locked');
+            }
+          }
+          return LoginResult.fail(e.key);
+        }
+      }
+    } else {
+      // An account without PIN must not keep someone else's PIN session.
+      await _auth.resetToAnonymous();
     }
     await _activate(u);
+    return const LoginResult.ok();
   }
 
   Future<void> _activate(AppUser u) async {
@@ -183,6 +238,7 @@ class SessionCubit extends Cubit<SessionState> {
     _userSub = null;
     _aptSub = null;
     await Prefs.setCurrentUserId(null);
+    await _auth.resetToAnonymous();
     emit(SessionState(status: SessionStatus.loggedOut, accounts: state.accounts));
   }
 

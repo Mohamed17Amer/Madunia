@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +11,7 @@ import '../../core/services/places_repo.dart';
 import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/utils/arabic.dart';
+import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/ui.dart';
 
@@ -26,6 +28,55 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
   late Future<PlatformStats> _stats = _repo.stats();
   late final _apts = const PlacesRepo().watchApartments();
   bool _migrating = false;
+  bool _exporting = false;
+
+  /// Builds the backup first, then asks where to save it (the save needs a
+  /// fresh tap on the web).
+  Future<void> _export() async {
+    setState(() => _exporting = true);
+    try {
+      final bytes = await _repo.exportJson();
+      if (!mounted) return;
+      final name = 'madunia-backup-${Dates.ym(DateTime.now())}-${DateTime.now().day}.json';
+      await showAppSheet<void>(
+        context,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.backup_rounded, size: 34),
+                title: Text(name),
+                subtitle: Text('${(bytes.length / 1024).toStringAsFixed(0)} KB'),
+              ),
+              FilledButton.icon(
+                icon: const Icon(Icons.download_rounded),
+                label: Text(context.t('save_file')),
+                onPressed: () async {
+                  try {
+                    final out = await FilePicker.saveFile(fileName: name, bytes: bytes);
+                    if (out != null && context.mounted) {
+                      Navigator.pop(context);
+                      showSnack(context, context.t('file_saved'));
+                    }
+                  } catch (_) {
+                    if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showSnack(context, context.t('err_generic'), error: true);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   Future<void> _migrate() async {
     final ok = await confirm(
@@ -118,6 +169,15 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                         title: Text(context.t('migrate_v1')),
                         subtitle: Text(context.t('migrate_v1_hint')),
                         onTap: _migrating ? null : _migrate,
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: _exporting
+                            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.backup_rounded),
+                        title: Text(context.t('backup_json')),
+                        subtitle: Text(context.t('backup_json_hint')),
+                        onTap: _exporting ? null : _export,
                       ),
                     ],
                   ),

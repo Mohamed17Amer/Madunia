@@ -5,6 +5,7 @@ import 'package:madunia/core/models/app_user.dart';
 import 'package:madunia/core/models/bill_item.dart';
 import 'package:madunia/core/models/records.dart';
 import 'package:madunia/core/models/recurring_template.dart';
+import 'package:madunia/core/services/auth_service.dart';
 import 'package:madunia/core/services/ledger_repo.dart';
 import 'package:madunia/core/utils/arabic.dart';
 import 'package:madunia/core/utils/dates.dart';
@@ -157,5 +158,23 @@ void main() {
     final d = DateTime(2026, 3, 15);
     expect(Dates.ym(d), '2026-03');
     expect(Dates.parseYm('2026-03'), DateTime(2026, 3));
+  });
+
+  group('PIN', () {
+    test('format', () {
+      expect(AuthService.validPin('1234'), isTrue);
+      expect(AuthService.validPin('12345678'), isTrue);
+      expect(AuthService.validPin('123'), isFalse);
+      expect(AuthService.validPin('123456789'), isFalse);
+      expect(AuthService.validPin('12a4'), isFalse);
+    });
+
+    test('email is case-safe and changes with the version', () {
+      final a = AuthService.emailFor('AbC', 0);
+      final b = AuthService.emailFor('abc', 0);
+      expect(a == b, isFalse);
+      expect(a, a.toLowerCase());
+      expect(AuthService.emailFor('AbC', 1) == a, isFalse);
+    });
   });
 }

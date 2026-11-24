@@ -6,7 +6,7 @@
 
 | المسار | الحقول القديمة (ما اتلمستش) | حقول جديدة اختيارية (v2) |
 |---|---|---|
-| `users/{uid}` | `uniqueName`, `phoneNumber`, `totalDebitMoney`, `totalMoneyOwed`, `totalOwnedMoney` | `uniqueNameLower`, `role`, `apartmentId`, `buildingIds`, `fullName`, `whatsapp`, `email`, `job`, `roomLabel`, `emergencyName`, `emergencyPhone`, `bio`, `moveInDate`, `avatarColor`, `active`, `createdAt`, `updatedAt` |
+| `users/{uid}` | `uniqueName`, `phoneNumber`, `totalDebitMoney`, `totalMoneyOwed`, `totalOwnedMoney` | `uniqueNameLower`, `role`, `apartmentId`, `buildingIds`, `fullName`, `whatsapp`, `email`, `job`, `roomLabel`, `emergencyName`, `emergencyPhone`, `bio`, `moveInDate`, `avatarColor`, `active`, `createdAt`, `updatedAt`, `hasPin`, `pinVersion`, `authUid`, `pinSetAt` |
 | `users/{uid}/debitItems/{id}` | `recordName`, `recordMoneyValue`, `status`, `createdAt`, `additionalFields` | `category`, `dueDate`, `colorValue`, `note`, `paidAmount`, `paidAt`, `paymentMethod`, `paymentState`, `apartmentId`, `month`, `templateId`, `attachmentsCount`, `createdById/ByName`, `updatedAt/ByName`, `lastClaimId` |
 | `users/{uid}/ownedItems/{id}` | نفس حقول البند | نفس الحقول الجديدة |
 | `monthlyDebits/{id}` (البنود الثابتة) | `recordName`, `recordMoneyValue`, `status`, `isActive`, `applyToAllUsers`, `userGroups`, `specificUserIds`, `createdAt` | `apartmentId`, `category`, `dayOfMonth`, `splitMode`, `perUserAmounts`, `colorValue`, `note`, `lastRunMonth` |

@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Madunia - stage 1 rules.
+// Publish ONLY after:
+//   1) Authentication > Sign-in method: enable "Anonymous" and "Email/Password".
+//   2) Everyone uses the new Madunia v2 AND the updated madunia_admin
+//      (old builds have no Firebase session and would get "permission denied").
+// How: Firebase Console > Firestore Database > Rules > paste this file > Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // users/{id}: `authUid` links a user to its PIN account. Nobody may point
+    // another person's profile at their own auth account; clearing it (PIN
+    // reset) is allowed.
+    match /users/{userId} {
+      allow read, create, delete: if signedIn();
+      allow update: if signedIn() && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authUid'])
+        || request.resource.data.authUid == null
+        || request.resource.data.authUid == request.auth.uid
+      );
+
+      match /{sub=**} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    // Everything else (apartments, buildings, monthlyDebits, notifications,
+    // attachments, system, platform): any app session.
+    // `users` is excluded here on purpose: rules are OR-ed, and a catch-all
+    // would cancel the authUid check above.
+    match /{collection}/{rest=**} {
+      allow read, write: if signedIn() && collection != 'users';
+    }
+  }
+}

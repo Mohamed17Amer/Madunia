@@ -30,6 +30,13 @@ flutter run -d chrome --dart-define=SETUP_CODE=<كود سري من عندك>
 - الويب: `flutter build web --release` وارفع `build/web` (على Vercel أو Firebase Hosting). الروابط بتستخدم `#` فتحديث الصفحة بيرجعك لنفس الصفحة من غير إعدادات rewrite.
 - Android: `flutter build apk --release`.
 
+## Firebase (مرة واحدة)
+
+1. Authentication ← Sign-in method: فعّل **Anonymous** و**Email/Password** (للـ PIN).
+2. بعد ما كل الأجهزة تحدّث للنسخة الجديدة (والأدمن كمان): انشر `firestore.rules` من Firestore ← Rules.
+
+الترتيب والتفاصيل في `docs/SECURITY.md`.
+
 ## فحص من غير SDK
 
 ```bash
@@ -45,5 +52,5 @@ python3 tool/check_strings.py  # كل مفاتيح النصوص موجودة ف�
 - `lib/core/services/`: كل الكتابة والقراءة من Firestore.
 - `lib/features/`: الشاشات حسب الميزة.
 - `lib/core/l10n/strings_ar.dart` و`strings_en.dart`: كل النصوص.
-- `docs/CHANGES-1.md`: اللي اتعمل في الجولة دي وحالة كل بند.
+- `docs/CHANGES-1.md` و`docs/CHANGES-2.md`: اللي اتعمل في كل جولة وحالة كل بند.
 - `docs/SECURITY.md`: حدود الأمان (مهم تقراه قبل النشر).

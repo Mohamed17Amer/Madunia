@@ -48,6 +48,11 @@ class AppUser {
   final bool active;
   final DateTime? createdAt;
 
+  /// PIN lock (Firebase Auth email/password behind the scenes).
+  final bool hasPin;
+  /// Bumped when a manager resets a forgotten PIN (gives a new auth account).
+  final int pinVersion;
+
   const AppUser({
     required this.id,
     required this.uniqueName,
@@ -70,6 +75,8 @@ class AppUser {
     this.avatarColor,
     this.active = true,
     this.createdAt,
+    this.hasPin = false,
+    this.pinVersion = 0,
   });
 
   factory AppUser.fromMap(Map<String, dynamic> m, String id) => AppUser(
@@ -94,6 +101,8 @@ class AppUser {
     avatarColor: m['avatarColor'] is int ? m['avatarColor'] as int : null,
     active: F.boolean(m['active'], true),
     createdAt: F.date(m['createdAt']),
+    hasPin: F.boolean(m['hasPin']),
+    pinVersion: F.integer(m['pinVersion']),
   );
 
   /// Name to show in the UI.
