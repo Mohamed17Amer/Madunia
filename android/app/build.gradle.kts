@@ -13,7 +13,7 @@ plugins {
 android {
     namespace = "com.example.madunia"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "27.0.12077973"
+    ndkVersion = "28.2.13676358" // jni (used by a plugin) needs NDK 28; NDKs are backward compatible
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
