@@ -10,6 +10,7 @@ import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'pin_widgets.dart';
@@ -57,6 +58,8 @@ class SplashPage extends StatelessWidget {
           Text(context.t('app_name'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           const Gap(24),
           const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)),
+          const Gap(40),
+          const PoweredBy(),
         ],
       ),
     ),
@@ -199,6 +202,8 @@ class _LoginPageState extends State<LoginPage> {
                     onPressed: () => context.push('/setup'),
                     child: Text(context.t('first_setup')),
                   ),
+                  const Gap(18),
+                  const Center(child: PoweredBy()),
                 ],
               ),
             ),

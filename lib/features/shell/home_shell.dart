@@ -6,6 +6,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../bills/resident_bill_page.dart';
@@ -206,6 +207,10 @@ class _HomeShellState extends State<HomeShell> {
                   NavigationRail(
                     selectedIndex: _index,
                     labelType: NavigationRailLabelType.all,
+                    trailing: const Padding(
+                      padding: EdgeInsets.only(top: 24),
+                      child: PoweredBy(compact: true),
+                    ),
                     onDestinationSelected: (i) => setState(() => _index = i),
                     destinations: [
                       for (final t in tabs)

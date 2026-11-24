@@ -12,6 +12,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/attachments.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
@@ -61,6 +62,8 @@ class _LedgerState extends State<_Ledger> {
       '',
       ...list.take(30).map((e) =>
           '${e.isIncome ? '+' : '-'} ${e.title}: ${Money.format(e.amount)} (${Dates.day(e.date)})'),
+      '',
+      '— ${Brand.footer}',
     ];
     Launch.copy(lines.join('\n'));
     showSnack(context, context.t('summary_copied'));

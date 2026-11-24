@@ -8,6 +8,7 @@ import '../../core/models/app_user.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../auth/pin_widgets.dart';
@@ -91,10 +92,12 @@ class MorePage extends StatelessWidget {
                 }, color: cs.error),
               ]),
               const Gap(20),
+              const Center(child: PoweredBy()),
               Center(
                 child: Text(
-                  'Madunia 2.0 · Amer And Mannona Apps',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  'Madunia 2.0 · ${Brand.phone}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
               ),
             ],

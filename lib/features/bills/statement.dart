@@ -8,6 +8,7 @@ import '../../core/services/bills_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/ui.dart';
 
 /// Plain-text account statement ("كشف حساب") for one resident:
@@ -60,6 +61,9 @@ String buildStatementText(
   if (net < -0.009) {
     lines.add('${context.t('statement_balance_for_you')}: ${Money.format(-net)}');
   }
+  lines
+    ..add('')
+    ..add('— ${Brand.footer}');
   return lines.join('\n');
 }
 
