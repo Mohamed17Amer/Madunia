@@ -1,0 +1,176 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_pages.dart';
+import '../../features/bills/bill_editor_page.dart';
+import '../../features/bills/bill_sheet.dart';
+import '../../features/bills/resident_bill_page.dart';
+import '../../features/ledger/ledger_page.dart';
+import '../../features/maintenance/maintenance_pages.dart';
+import '../../features/manager/activity_page.dart';
+import '../../features/manager/apartment_settings_page.dart';
+import '../../features/manager/dashboard_page.dart';
+import '../../features/manager/payments_page.dart';
+import '../../features/manager/residents_page.dart';
+import '../../features/notifications/notifications_page.dart';
+import '../../features/owner/owner_pages.dart';
+import '../../features/platform/platform_pages.dart';
+import '../../features/profile/profile_stepper_page.dart';
+import '../../features/recurring/recurring_page.dart';
+import '../../features/resident/rules_page.dart';
+import '../../features/settings/more_page.dart';
+import '../../features/shell/home_shell.dart';
+import '../models/app_user.dart';
+import '../session/session_cubit.dart';
+
+/// URL-based routes (with ids in the path) so a browser refresh on the web
+/// lands on the same page.
+GoRouter buildRouter(SessionCubit session) {
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: _StreamListenable(session.stream),
+    redirect: (context, state) {
+      final st = session.state.status;
+      final loc = state.matchedLocation;
+      if (st == SessionStatus.unknown) return loc == '/splash' ? null : '/splash';
+      final loggedIn = st == SessionStatus.loggedIn;
+      final open = loc == '/login' || loc == '/setup';
+      if (!loggedIn) return open ? null : '/login';
+      if (loc == '/login' || loc == '/splash') return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/setup', builder: (_, _) => const SetupPage()),
+      GoRoute(path: '/', builder: (_, _) => const HomeShell()),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileStepperPage()),
+      GoRoute(path: '/appearance', builder: (_, _) => const AppearancePage()),
+      GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
+      GoRoute(
+        path: '/building/:bid',
+        builder: (_, s) => BuildingPage(buildingId: s.pathParameters['bid']!),
+      ),
+      GoRoute(path: '/platform/users', builder: (_, _) => const AllUsersPage()),
+      GoRoute(
+        path: '/account/new',
+        builder: (_, s) => ProfileStepperPage(
+          isNew: true,
+          newRole: UserRoleX.parse(s.uri.queryParameters['role']),
+          aptId: s.uri.queryParameters['apt'],
+        ),
+      ),
+      GoRoute(
+        path: '/account/:uid',
+        builder: (_, s) => ProfileStepperPage(userId: s.pathParameters['uid']),
+      ),
+      GoRoute(
+        path: '/apt/:aptId',
+        builder: (_, s) => DashboardPage(aptId: s.pathParameters['aptId']!),
+        routes: [
+          GoRoute(
+            path: 'residents',
+            builder: (_, s) => ResidentsPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'resident/new',
+            builder: (_, s) => ProfileStepperPage(isNew: true, aptId: s.pathParameters['aptId']),
+          ),
+          GoRoute(
+            path: 'resident/:uid',
+            builder: (_, s) => ResidentBillPage(
+              aptId: s.pathParameters['aptId']!,
+              userId: s.pathParameters['uid']!,
+            ),
+          ),
+          GoRoute(
+            path: 'resident/:uid/edit',
+            builder: (_, s) => ProfileStepperPage(
+              userId: s.pathParameters['uid'],
+              aptId: s.pathParameters['aptId'],
+            ),
+          ),
+          GoRoute(
+            path: 'bill/new',
+            builder: (_, s) => BillEditorPage(
+              aptId: s.pathParameters['aptId']!,
+              presetUserId: s.uri.queryParameters['user'],
+              credit: s.uri.queryParameters['credit'] == '1',
+              startSplit: s.uri.queryParameters['split'] == '1',
+            ),
+          ),
+          GoRoute(
+            path: 'bill/edit',
+            builder: (context, s) {
+              final args = s.extra is BillEditArgs ? s.extra as BillEditArgs : null;
+              if (args == null) {
+                // after a browser refresh there is no "extra": go back.
+                return ResidentsPage(aptId: s.pathParameters['aptId']!);
+              }
+              return BillEditorPage(aptId: s.pathParameters['aptId']!, edit: args);
+            },
+          ),
+          GoRoute(
+            path: 'recurring',
+            builder: (_, s) => RecurringPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'ledger',
+            builder: (_, s) => LedgerPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'maintenance',
+            builder: (_, s) => MaintenanceListPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'maintenance/:rid',
+            builder: (_, s) => MaintenanceDetailPage(
+              aptId: s.pathParameters['aptId']!,
+              requestId: s.pathParameters['rid']!,
+            ),
+          ),
+          GoRoute(
+            path: 'payments',
+            builder: (_, s) => PaymentsPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'settings',
+            builder: (_, s) => ApartmentSettingsPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'activity',
+            builder: (_, s) => ActivityPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'rules',
+            builder: (_, s) => RulesPage(aptId: s.pathParameters['aptId']!),
+          ),
+        ],
+      ),
+    ],
+    errorBuilder: (context, s) => const HomeShell(),
+  );
+}
+
+/// Lets go_router re-run `redirect` when the session changes.
+class _StreamListenable extends ChangeNotifier {
+  late final StreamSubscription<dynamic> _sub;
+  SessionStatus? _last;
+  _StreamListenable(Stream<SessionState> stream) {
+    _sub = stream.listen((s) {
+      if (s.status != _last) {
+        _last = s.status;
+        notifyListeners();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}

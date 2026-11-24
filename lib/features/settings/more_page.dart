@@ -1,0 +1,272 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
+import '../../core/session/session_cubit.dart';
+import '../../core/session/settings_cubit.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ui.dart';
+
+/// Profile, switch user, appearance, language, logout.
+class MorePage extends StatelessWidget {
+  const MorePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SessionCubit>().state;
+    final me = s.user;
+    if (me == null) return const LoadingView();
+    final cs = Theme.of(context).colorScheme;
+    final apt = s.apartment;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        Constrained(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(14),
+                  leading: Avatar(text: me.initials, color: me.avatarColor, size: 52),
+                  title: Text(me.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('@${me.uniqueName} · ${Labels.role(context, me.role)}'),
+                      const Gap(6),
+                      LinearProgressIndicator(
+                        value: me.profileCompletion,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      const Gap(2),
+                      Text(
+                        context.tf('profile_pct', {'n': (me.profileCompletion * 100).round()}),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  onTap: () => context.push('/profile'),
+                ),
+              ),
+              const Gap(12),
+              _Group(children: [
+                _Item(Icons.badge_rounded, context.t('my_profile'), () => context.push('/profile')),
+                _Item(Icons.notifications_rounded, context.t('notifications'), () => context.push('/notifications')),
+                if (apt != null) ...[
+                  _Item(Icons.rule_rounded, context.t('rules'), () => context.push('/apt/${apt.id}/rules')),
+                  _Item(Icons.receipt_long_rounded, context.t('my_bill'),
+                      () => context.push('/apt/${apt.id}/resident/${me.id}')),
+                ],
+                if (me.isBuildingOwner)
+                  _Item(Icons.apartment_rounded, context.t('buildings'), () => context.push('/buildings')),
+              ]),
+              const Gap(12),
+              _Group(children: [
+                _Item(Icons.switch_account_rounded, context.t('switch_user'), () => showSwitchUserSheet(context)),
+                _Item(Icons.palette_rounded, context.t('appearance'), () => context.push('/appearance')),
+                _Item(
+                  Icons.translate_rounded,
+                  context.isAr ? 'English' : 'العربية',
+                  () => context.read<SettingsCubit>().setLocale(context.isAr ? 'en' : 'ar'),
+                ),
+              ]),
+              const Gap(12),
+              _Group(children: [
+                _Item(Icons.logout_rounded, context.t('logout'), () async {
+                  final ok = await confirm(context, title: context.t('logout_q'));
+                  if (ok && context.mounted) await context.read<SessionCubit>().logout();
+                }, color: cs.error),
+              ]),
+              const Gap(20),
+              Center(
+                child: Text(
+                  'Madunia 2.0 · Amer And Mannona Apps',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Item {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+  const _Item(this.icon, this.label, this.onTap, {this.color});
+}
+
+class _Group extends StatelessWidget {
+  final List<_Item> children;
+  const _Group({required this.children});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const Divider(height: 1, indent: 56),
+          ListTile(
+            leading: Icon(children[i].icon, color: children[i].color),
+            title: Text(children[i].label, style: TextStyle(color: children[i].color)),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: children[i].onTap,
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Saved accounts on this device; tap to switch, or add another.
+Future<void> showSwitchUserSheet(BuildContext context) => showAppSheet<void>(
+  context,
+  BlocBuilder<SessionCubit, SessionState>(
+    builder: (context, s) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.t('switch_user'), style: Theme.of(context).textTheme.titleLarge),
+          const Gap(10),
+          for (final a in s.accounts)
+            Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                leading: Avatar(text: a.displayName.isEmpty ? '?' : a.displayName.characters.first, size: 38),
+                title: Text(a.displayName),
+                subtitle: Text('@${a.username} · ${Labels.role(context, UserRoleX.parse(a.role))}'),
+                trailing: a.userId == s.user?.id
+                    ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D6B))
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => context.read<SessionCubit>().removeAccount(a.userId),
+                      ),
+                onTap: a.userId == s.user?.id
+                    ? null
+                    : () async {
+                        final cubit = context.read<SessionCubit>();
+                        Navigator.pop(context);
+                        await cubit.switchTo(a);
+                      },
+              ),
+            ),
+          const Gap(6),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.person_add_alt_rounded),
+            label: Text(context.t('add_account_login')),
+            onPressed: () async {
+              final cubit = context.read<SessionCubit>();
+              Navigator.pop(context);
+              await cubit.logout();
+            },
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Theme, colour, text size, rotating item colours.
+class AppearancePage extends StatelessWidget {
+  const AppearancePage({super.key});
+
+  static const _seeds = <Color>[
+    AppTheme.seed,
+    Color(0xFF3B6FB6),
+    Color(0xFF6B4FA0),
+    Color(0xFFB0416A),
+    Color(0xFFC0563A),
+    Color(0xFF9C6B3C),
+    Color(0xFF2B8FA8),
+    Color(0xFF4A5A7A),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SettingsCubit>().state;
+    final c = context.read<SettingsCubit>();
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('appearance'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Constrained(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionTitle(context.t('theme')),
+                SegmentedButton<ThemeMode>(
+                  segments: [
+                    ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_rounded), label: Text(context.t('light'))),
+                    ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_rounded), label: Text(context.t('dark'))),
+                    ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_rounded), label: Text(context.t('system'))),
+                  ],
+                  selected: {s.themeMode},
+                  onSelectionChanged: (v) => c.setThemeMode(v.first),
+                ),
+                SectionTitle(context.t('main_color')),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final col in _seeds)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(30),
+                        onTap: () => c.setSeed(col),
+                        child: CircleAvatar(
+                          radius: 22,
+                          backgroundColor: col,
+                          child: s.seed.toARGB32() == col.toARGB32()
+                              ? const Icon(Icons.check_rounded, color: Colors.white)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+                SectionTitle(context.t('rotate_colors')),
+                Text(context.t('rotate_colors_hint')),
+                const Gap(8),
+                ChoiceRow<int>(
+                  values: const [0, 4, 15, 60],
+                  selected: s.rotateSeconds,
+                  label: (v) => v == 0 ? context.t('off') : context.tf('every_n_sec', {'n': v}),
+                  onChanged: c.setRotateSeconds,
+                ),
+                SectionTitle(context.t('text_size')),
+                Slider(
+                  value: s.textScale,
+                  min: 0.85,
+                  max: 1.4,
+                  divisions: 11,
+                  label: '${(s.textScale * 100).round()}%',
+                  onChanged: c.setTextScale,
+                ),
+                SectionTitle(context.t('language')),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'ar', label: Text('العربية')),
+                    ButtonSegment(value: 'en', label: Text('English')),
+                  ],
+                  selected: {s.locale.languageCode},
+                  onSelectionChanged: (v) => c.setLocale(v.first),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

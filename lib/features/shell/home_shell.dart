@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/models/app_user.dart';
+import '../../core/session/prefs.dart';
+import '../../core/session/session_cubit.dart';
+import '../../core/widgets/ui.dart';
+import '../bills/resident_bill_page.dart';
+import '../maintenance/maintenance_pages.dart';
+import '../manager/dashboard_page.dart';
+import '../manager/residents_page.dart';
+import '../notifications/notifications_page.dart';
+import '../owner/owner_pages.dart';
+import '../platform/platform_pages.dart';
+import '../resident/resident_home_page.dart';
+import '../settings/more_page.dart';
+
+class _Tab {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final Widget page;
+  const _Tab(this.icon, this.selectedIcon, this.label, this.page);
+}
+
+/// Main screen. Tabs depend on the role:
+/// platform owner > building owner > manager > resident.
+class HomeShell extends StatefulWidget {
+  final int initialTab;
+  const HomeShell({super.key, this.initialTab = 0});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  late int _index = widget.initialTab;
+  String? _lastUid;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowIntro());
+  }
+
+  /// Short role-based tips, shown once per device.
+  Future<void> _maybeShowIntro() async {
+    if (await Prefs.onboarded()) return;
+    if (!mounted) return;
+    final me = context.read<SessionCubit>().state.user;
+    if (me == null) return;
+    final keys = switch (me.role) {
+      UserRole.resident => const ['intro_r1', 'intro_r2', 'intro_r3'],
+      UserRole.manager => const ['intro_m1', 'intro_m2', 'intro_m3', 'intro_m4'],
+      UserRole.buildingOwner => const ['intro_o1', 'intro_o2'],
+      UserRole.platformOwner => const ['intro_p1', 'intro_p2'],
+    };
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(context.t('intro_title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final k in keys)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.check_circle_rounded, size: 20),
+                    const Gap(8),
+                    Expanded(child: Text(context.t(k))),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(context.t('intro_ok')),
+          ),
+        ],
+      ),
+    );
+    await Prefs.setOnboarded();
+  }
+
+  List<_Tab> _tabs(BuildContext context, AppUser me, String? aptId) {
+    final more = _Tab(Icons.menu_rounded, Icons.menu_open_rounded, context.t('more'), const MorePage());
+    final noApt = EmptyState(
+      icon: Icons.home_work_outlined,
+      title: context.t('no_apartment'),
+      message: context.t('no_apartment_hint'),
+    );
+    switch (me.role) {
+      case UserRole.platformOwner:
+        return [
+          _Tab(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, context.t('platform'), const PlatformHomePage()),
+          _Tab(Icons.apartment_outlined, Icons.apartment_rounded, context.t('buildings'), const BuildingsPage(embedded: true)),
+          _Tab(Icons.notifications_outlined, Icons.notifications_rounded, context.t('notifications'), const NotificationsPage(embedded: true)),
+          more,
+        ];
+      case UserRole.buildingOwner:
+        return [
+          _Tab(Icons.apartment_outlined, Icons.apartment_rounded, context.t('buildings'), const BuildingsPage(embedded: true)),
+          _Tab(Icons.notifications_outlined, Icons.notifications_rounded, context.t('notifications'), const NotificationsPage(embedded: true)),
+          more,
+        ];
+      case UserRole.manager:
+        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), more];
+        return [
+          _Tab(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, context.t('dashboard'),
+              DashboardPage(aptId: aptId, embedded: true)),
+          _Tab(Icons.group_outlined, Icons.group_rounded, context.t('residents'),
+              ResidentsPage(aptId: aptId, embedded: true)),
+          _Tab(Icons.receipt_long_outlined, Icons.receipt_long_rounded, context.t('my_bill'),
+              ResidentBillPage(aptId: aptId, userId: me.id, embedded: true)),
+          _Tab(Icons.build_outlined, Icons.build_rounded, context.t('maintenance'),
+              MaintenanceListPage(aptId: aptId, embedded: true)),
+          more,
+        ];
+      case UserRole.resident:
+        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), more];
+        return [
+          _Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'),
+              ResidentHomePage(aptId: aptId, onOpenBill: () => setState(() => _index = 1))),
+          _Tab(Icons.receipt_long_outlined, Icons.receipt_long_rounded, context.t('my_bill'),
+              ResidentBillPage(aptId: aptId, userId: me.id, embedded: true)),
+          _Tab(Icons.build_outlined, Icons.build_rounded, context.t('maintenance'),
+              MaintenanceListPage(aptId: aptId, embedded: true)),
+          more,
+        ];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SessionCubit>().state;
+    final me = s.user;
+    if (me == null) return const Scaffold(body: LoadingView());
+    if (_lastUid != null && _lastUid != me.id) _index = 0;
+    _lastUid = me.id;
+    final tabs = _tabs(context, me, me.apartmentId);
+    if (_index >= tabs.length) _index = 0;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final title = me.isBuildingOwner ? context.t('app_name') : (s.apartment?.name ?? context.t('app_name'));
+
+    // Keyed by user + apartment so "switch user" rebuilds every tab cleanly.
+    final body = KeyedSubtree(
+      key: ValueKey('${me.id}_${me.apartmentId}_${me.role.key}'),
+      child: IndexedStack(
+        index: _index,
+        children: [for (final t in tabs) t.page],
+      ),
+    );
+
+    return FreshNotificationListener(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tabs[_index].label == context.t('more') ? context.t('more') : title),
+          actions: [
+            NotificationBell(onTap: () => context.push('/notifications')),
+            IconButton(
+              tooltip: context.t('switch_user'),
+              icon: const Icon(Icons.switch_account_rounded),
+              onPressed: () => showSwitchUserSheet(context),
+            ),
+            const Gap(4),
+          ],
+        ),
+        body: wide
+            ? Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: _index,
+                    labelType: NavigationRailLabelType.all,
+                    onDestinationSelected: (i) => setState(() => _index = i),
+                    destinations: [
+                      for (final t in tabs)
+                        NavigationRailDestination(
+                          icon: Icon(t.icon),
+                          selectedIcon: Icon(t.selectedIcon),
+                          label: Text(t.label),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: body),
+                ],
+              )
+            : body,
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                destinations: [
+                  for (final t in tabs)
+                    NavigationDestination(
+                      icon: Icon(t.icon),
+                      selectedIcon: Icon(t.selectedIcon),
+                      label: t.label,
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}

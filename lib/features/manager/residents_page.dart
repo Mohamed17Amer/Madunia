@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
+import '../../core/utils/arabic.dart';
+import '../../core/widgets/ui.dart';
+import '../common/apt_loader.dart';
+
+class ResidentsPage extends StatelessWidget {
+  final String aptId;
+  final bool embedded;
+  const ResidentsPage({super.key, required this.aptId, this.embedded = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final body = AptLoader(
+      aptId: aptId,
+      requireManage: true,
+      builder: (context, d) => _List(data: d),
+    );
+    if (embedded) return body;
+    return Scaffold(appBar: AppBar(title: Text(context.t('residents'))), body: body);
+  }
+}
+
+class _List extends StatefulWidget {
+  final AptData data;
+  const _List({required this.data});
+
+  @override
+  State<_List> createState() => _ListState();
+}
+
+class _ListState extends State<_List> {
+  String _q = '';
+  bool _onlyDue = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+    final q = Arabic.normalize(_q);
+    final list = d.residents.where((r) {
+      if (_onlyDue && r.netDue <= 0.009) return false;
+      if (q.isEmpty) return true;
+      return Arabic.normalize('${r.displayName} ${r.uniqueName} ${r.roomLabel} ${r.phoneNumber}')
+          .contains(q);
+    }).toList();
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'add_resident',
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: Text(context.t('add_resident')),
+        onPressed: () => context.push('/apt/${d.apt.id}/resident/new'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
+          Constrained(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  onChanged: (v) => setState(() => _q = v),
+                  decoration: InputDecoration(
+                    hintText: context.t('search_residents'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                  ),
+                ),
+                const Gap(8),
+                Row(
+                  children: [
+                    FilterChip(
+                      label: Text(context.t('only_due')),
+                      selected: _onlyDue,
+                      onSelected: (v) => setState(() => _onlyDue = v),
+                    ),
+                    const Spacer(),
+                    Text(context.tf('n_residents', {'n': list.length})),
+                  ],
+                ),
+                const Gap(8),
+                if (list.isEmpty)
+                  EmptyState(icon: Icons.group_off_rounded, title: context.t('no_residents')),
+                for (final r in list)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _ResidentCard(resident: r, data: d),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResidentCard extends StatelessWidget {
+  final AppUser resident;
+  final AptData data;
+  const _ResidentCard({required this.resident, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = resident;
+    final cs = Theme.of(context).colorScheme;
+    final isManager = data.apt.managerId == r.id;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/apt/${data.apt.id}/resident/${r.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Avatar(text: r.initials, color: r.avatarColor),
+              const Gap(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            r.displayName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (isManager || r.role != UserRole.resident) ...[
+                          const Gap(6),
+                          Pill(
+                            isManager ? context.t('role_manager') : Labels.role(context, r.role),
+                            color: cs.primary,
+                            icon: Labels.roleIcon(isManager ? UserRole.manager : r.role),
+                          ),
+                        ],
+                        if (!r.active) ...[
+                          const Gap(6),
+                          Pill(context.t('inactive'), color: cs.outline),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      [
+                        '@${r.uniqueName}',
+                        if (r.roomLabel.isNotEmpty) r.roomLabel,
+                      ].join(' · '),
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
+                    const Gap(6),
+                    LinearProgressIndicator(
+                      value: r.profileCompletion,
+                      minHeight: 3,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ],
+                ),
+              ),
+              const Gap(12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  MoneyText(r.netDue > 0 ? r.netDue : 0, colored: true),
+                  Text(
+                    context.t(r.netDue > 0.009 ? 'due' : 'clear'),
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

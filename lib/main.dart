@@ -1,45 +1,38 @@
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:madunia/core/utils/functions/simple_bloc_observer.dart';
-import 'package:madunia/core/utils/router/app_router.dart';
-import 'package:madunia/features/app/presentation/view_model/cubit/app_cubit.dart';
-import 'package:madunia/firebase_options.dart';
-import 'package:toastification/toastification.dart';
+import 'dart:developer';
 
-void main() async {
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import 'app.dart';
+import 'core/session/session_cubit.dart';
+import 'core/session/settings_cubit.dart';
+import 'firebase_options.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  Bloc.observer = SimpleBlocObserver();
-
-  runApp(const MyApp());
-}
-
-//** */
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  // This widget is the root of your application.
-
-  @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (context) => AppCubit()..checkLoginStatus()),
-      ],
-      child: ToastificationWrapper(
-        
-        child: MaterialApp.router(
-          routerConfig: AppRouter.router,
-          debugShowCheckedModeBanner: false,
-        
-          title: 'Madunia App',
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          ),
-        ),
-      ),
+  // Offline cache: the app keeps working on a weak connection and syncs later.
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
     );
+  } catch (e) {
+    if (kDebugMode) log('firestore settings: $e');
   }
+
+  await initializeDateFormatting('ar');
+  await initializeDateFormatting('en');
+
+  final settings = SettingsCubit();
+  await settings.load();
+  final session = SessionCubit();
+  // restore() runs after the first frame so the splash shows immediately.
+  WidgetsBinding.instance.addPostFrameCallback((_) => session.restore());
+
+  runApp(MaduniaApp(session: session, settings: settings));
 }
