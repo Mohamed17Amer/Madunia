@@ -51,6 +51,7 @@ class Apartment {
   final bool residentsSeeEachOther;
   final bool autoIncomeOnConfirm;
   final DateTime? createdAt;
+  final bool isDemo;
 
   const Apartment({
     required this.id,
@@ -66,6 +67,7 @@ class Apartment {
     this.residentsSeeEachOther = false,
     this.autoIncomeOnConfirm = true,
     this.createdAt,
+    this.isDemo = false,
   });
 
   factory Apartment.fromMap(Map<String, dynamic> m, String id) => Apartment(
@@ -82,6 +84,7 @@ class Apartment {
     residentsSeeEachOther: F.boolean(m['residentsSeeEachOther']),
     autoIncomeOnConfirm: F.boolean(m['autoIncomeOnConfirm'], true),
     createdAt: F.date(m['createdAt']),
+    isDemo: F.boolean(m['isDemo']),
   );
 
   /// Placeholder used when a v1 user has no apartment document yet.

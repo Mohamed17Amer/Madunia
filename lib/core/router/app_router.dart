@@ -27,6 +27,7 @@ import '../models/app_user.dart';
 import '../session/session_cubit.dart';
 import '../../features/developers/developers_pages.dart';
 import '../../features/inquiries/inquiry_pages.dart';
+import '../../features/payments/receipts_pages.dart';
 
 /// URL-based routes (with ids in the path) so a browser refresh on the web
 /// lands on the same page.
@@ -149,6 +150,17 @@ GoRouter buildRouter(SessionCubit session) {
           GoRoute(
             path: 'activity',
             builder: (_, s) => ActivityPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'receipts',
+            builder: (_, s) => ReceiptsPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'receipt/:rid',
+            builder: (_, s) => ReceiptPage(
+              aptId: s.pathParameters['aptId']!,
+              receiptId: s.pathParameters['rid']!,
+            ),
           ),
           GoRoute(
             path: 'inquiries',

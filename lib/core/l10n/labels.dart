@@ -49,6 +49,7 @@ class Labels {
   static IconData methodIcon(String m) => switch (m) {
     'instapay' => Icons.flash_on_rounded,
     'wallet' => Icons.account_balance_wallet_rounded,
+    'bank' => Icons.account_balance_rounded,
     _ => Icons.payments_rounded,
   };
 

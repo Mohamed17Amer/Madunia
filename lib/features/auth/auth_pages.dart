@@ -14,6 +14,8 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'pin_widgets.dart';
+import '../../core/services/demo_service.dart';
+import '../../core/widgets/celebration.dart';
 
 /// Brand mark drawn in code (no image files needed).
 class BrandMark extends StatelessWidget {
@@ -83,6 +85,23 @@ class _LoginPageState extends State<LoginPage> {
   void dispose() {
     _ctrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _guest() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final cubit = context.read<SessionCubit>();
+      final u = await const DemoService().startOrResume();
+      await cubit.enterDemo(u);
+      if (mounted) celebrate(context, context.t('demo_welcome'), icon: Icons.auto_awesome_rounded);
+    } catch (_) {
+      if (mounted) setState(() => _error = context.t('demo_failed'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _go([String? username]) async {
@@ -190,6 +209,17 @@ class _LoginPageState extends State<LoginPage> {
                     child: _busy
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(context.t('login')),
+                  ),
+                  const Gap(10),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.auto_awesome_rounded),
+                    label: Text(context.t('demo_try')),
+                    onPressed: _busy ? null : _guest,
+                  ),
+                  Text(
+                    context.t('demo_try_hint'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                   const Gap(12),
                   Text(

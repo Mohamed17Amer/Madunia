@@ -43,10 +43,15 @@ class PlatformRepo {
     final b = await Refs.buildingsCol().get();
     final a = await Refs.apartmentsCol().get();
     double owed = 0;
+    var nUsers = 0;
     for (final d in users.docs) {
-      owed += AppUser.fromMap(d.data(), d.id).totalMoneyOwed;
+      final u = AppUser.fromMap(d.data(), d.id);
+      if (u.isDemo) continue; // guest trials are not real data
+      nUsers++;
+      owed += u.totalMoneyOwed;
     }
-    return PlatformStats(users.size, b.size, a.size, owed);
+    final nApts = a.docs.where((d) => d.data()['isDemo'] != true).length;
+    return PlatformStats(nUsers, b.size, nApts, owed);
   }
 
   /// Additive only: it never deletes or renames anything.

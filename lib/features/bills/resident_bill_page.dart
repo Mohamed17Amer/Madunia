@@ -17,6 +17,8 @@ import 'statement.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/utils/dates.dart';
 import '../common/user_admin.dart';
+import '../payments/receipts_pages.dart';
+import 'pay_sheet.dart';
 
 /// One resident's bill. Used by the resident ("my bill") and by the manager.
 class ResidentBillPage extends StatelessWidget {
@@ -138,6 +140,16 @@ class _BillViewState extends State<_BillView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _SummaryCard(resident: r),
+                        if (r.netDue > 0.009 && (d.canManage && r.id != d.me.id || r.id == d.me.id)) ...[
+                          const Gap(10),
+                          FilledButton.icon(
+                            icon: Icon(r.id == d.me.id ? Icons.payments_rounded : Icons.add_card_rounded),
+                            label: Text(context.t(r.id == d.me.id ? 'pay_all' : 'collect')),
+                            onPressed: () => r.id == d.me.id
+                                ? showPaySheet(context, total: r.netDue, me: d.me, apt: d.apt)
+                                : showCollectSheet(context, d, resident: r),
+                          ),
+                        ],
                         if (d.canManage && r.id != d.me.id) ...[
                           const Gap(10),
                           Row(

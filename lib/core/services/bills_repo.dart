@@ -6,8 +6,8 @@ import '../models/bill_item.dart';
 import '../models/records.dart';
 import '../utils/money.dart';
 import 'activity_repo.dart';
-import 'ledger_repo.dart';
 import 'notifications_repo.dart';
+import 'receipts_repo.dart';
 import 'users_repo.dart';
 
 /// Draft for creating / editing one bill line.
@@ -47,7 +47,6 @@ class BillsRepo {
   static const _users = UsersRepo();
   static const _activity = ActivityRepo();
   static const _notify = NotificationsRepo();
-  static const _ledger = LedgerRepo();
 
   CollectionReference<Map<String, dynamic>> _col(String uid, bool credit) =>
       credit ? Refs.ownedCol(uid) : Refs.debitCol(uid);
@@ -151,8 +150,9 @@ class BillsRepo {
   Future<void> setColor(BillItem item, int? color, {bool credit = false}) =>
       _col(item.userId, credit).doc(item.id).update({'colorValue': color});
 
-  /// Manager records a payment (full or partial) directly.
-  Future<void> recordPayment({
+  /// Manager records a payment (full or partial) on one line. It goes through
+  /// a numbered receipt, so every payment has a "سند قبض".
+  Future<String> recordPayment({
     required AppUser actor,
     required BillItem item,
     required double amount,
@@ -160,42 +160,20 @@ class BillsRepo {
     String? apartmentIdForLedger,
     bool addIncome = true,
     String residentName = '',
-  }) async {
-    final newPaid = item.paidAmount + amount;
-    final full = newPaid + 0.009 >= item.recordMoneyValue;
-    await Refs.debitCol(item.userId).doc(item.id).update({
-      'paidAmount': full ? item.recordMoneyValue : newPaid,
-      'status': full ? ItemStatus.paid : ItemStatus.pending,
-      'paymentState': PaymentState.none,
-      'paymentMethod': method,
-      'paidAt': FieldValue.serverTimestamp(),
-      'updatedByName': actor.displayName,
-    });
-    await _users.recalcTotals(item.userId);
-    if (addIncome && apartmentIdForLedger != null) {
-      await _ledger.add(apartmentIdForLedger, actor, {
-        'type': 'income',
-        'title': '${item.recordName} - $residentName'.trim(),
-        'amount': amount,
-        'category': item.category.key,
-        'date': Timestamp.now(),
-        'linkedUserId': item.userId,
-        'note': method,
-      });
-    }
-    await _activity.log(
-      item.apartmentId ?? apartmentIdForLedger,
-      actor,
-      'payment_recorded',
-      '${item.recordName} ${Money.format(amount)} ($method)',
-    );
-    await _notify.send(
-      userIds: [item.userId],
-      title: full ? 'تم تأكيد الدفع' : 'تم تسجيل دفعة جزئية',
-      body: '${item.recordName}: ${Money.format(amount)}',
-      type: 'payment',
-      apartmentId: item.apartmentId,
-      from: actor,
+    String reference = '',
+    String? attachmentId,
+  }) {
+    return const ReceiptsRepo().collect(
+      actor: actor,
+      apartmentId: apartmentIdForLedger ?? item.apartmentId ?? Refs.legacyApartmentId,
+      residentId: item.userId,
+      residentName: residentName,
+      amount: amount,
+      method: method,
+      itemIds: [item.id],
+      reference: reference,
+      attachmentId: attachmentId,
+      addIncome: addIncome && apartmentIdForLedger != null,
     );
   }
 
@@ -215,20 +193,21 @@ class BillsRepo {
   Future<void> claimPayment({
     required AppUser resident,
     required String apartmentId,
-    required BillItem item,
+    required BillItem? item, // null = "pay everything I owe"
     required double amount,
     required String method,
     String reference = '',
     String? attachmentId,
     String? managerId,
+    String allLabel = 'كل المطلوب',
   }) async {
     final claim = Refs.claimsCol(apartmentId).doc();
     final batch = Refs.db.batch();
     batch.set(claim, {
       'userId': resident.id,
       'userName': resident.displayName,
-      'itemId': item.id,
-      'itemName': item.recordName,
+      'itemId': item?.id ?? PaymentClaim.allItems,
+      'itemName': item?.recordName ?? allLabel,
       'amount': amount,
       'method': method,
       'reference': reference.trim(),
@@ -236,23 +215,25 @@ class BillsRepo {
       'attachmentId': attachmentId,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    batch.update(Refs.debitCol(resident.id).doc(item.id), {
-      'paymentState': PaymentState.claimed,
-      'paymentMethod': method,
-      'lastClaimId': claim.id,
-    });
+    if (item != null) {
+      batch.update(Refs.debitCol(resident.id).doc(item.id), {
+        'paymentState': PaymentState.claimed,
+        'paymentMethod': method,
+        'lastClaimId': claim.id,
+      });
+    }
     await batch.commit();
     await _activity.log(
       apartmentId,
       resident,
       'payment_claimed',
-      '${item.recordName} ${Money.format(amount)} ($method)',
+      '${item?.recordName ?? allLabel} ${Money.format(amount)} ($method)',
     );
     if (managerId != null) {
       await _notify.send(
         userIds: [managerId],
         title: 'دفعة محتاجة تأكيد',
-        body: '${resident.displayName}: ${item.recordName} ${Money.format(amount)}',
+        body: '${resident.displayName}: ${item?.recordName ?? allLabel} ${Money.format(amount)}',
         type: 'payment',
         apartmentId: apartmentId,
         from: resident,
@@ -286,6 +267,31 @@ class BillsRepo {
       'reviewedByName': actor.displayName,
       'reviewedAt': FieldValue.serverTimestamp(),
     });
+    if (claim.itemId == PaymentClaim.allItems) {
+      if (approve) {
+        await const ReceiptsRepo().collect(
+          actor: actor,
+          apartmentId: apartmentId,
+          residentId: claim.userId,
+          residentName: claim.userName,
+          amount: claim.amount,
+          method: claim.method,
+          reference: claim.reference,
+          attachmentId: claim.attachmentId,
+          addIncome: addIncome,
+        );
+      } else {
+        await _notify.send(
+          userIds: [claim.userId],
+          title: 'الدفعة ما اتأكدتش',
+          body: note.isEmpty ? claim.itemName : '${claim.itemName}: $note',
+          type: 'payment',
+          apartmentId: apartmentId,
+          from: actor,
+        );
+      }
+      return;
+    }
     final snap = await Refs.debitCol(claim.userId).doc(claim.itemId).get();
     final data = snap.data();
     if (data == null) return;

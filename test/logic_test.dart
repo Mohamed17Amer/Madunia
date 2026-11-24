@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:madunia/core/models/app_user.dart';
 import 'package:madunia/core/models/bill_item.dart';
 import 'package:madunia/core/models/inquiry.dart';
+import 'package:madunia/core/models/receipt.dart';
 import 'package:madunia/core/models/records.dart';
 import 'package:madunia/core/models/recurring_template.dart';
 import 'package:madunia/core/services/auth_service.dart';
@@ -226,5 +227,37 @@ void main() {
     expect(DevLink.parse('linkedin:@ali')!.url, 'https://www.linkedin.com/in/ali');
     expect(DevLink.parse('example.com')!.url, 'https://example.com');
     expect(DevLink.parse(''), isNull);
+  });
+
+  group('Receipt allocation (ERP style)', () {
+    final open = [
+      (id: 'rent', name: 'Rent', remaining: 1500.0),
+      (id: 'elec', name: 'Electricity', remaining: 120.0),
+      (id: 'net', name: 'Internet', remaining: 75.0),
+    ];
+
+    test('oldest first, partial on the last one', () {
+      final a = allocatePayment(1600, open);
+      expect(a.lines.map((e) => e.itemId).toList(), ['rent', 'elec']);
+      expect(a.lines.last.amount, 100);
+      expect(a.leftover, 0);
+    });
+
+    test('extra becomes credit', () {
+      final a = allocatePayment(2000, open);
+      expect(a.lines.length, 3);
+      expect(a.leftover, 305);
+    });
+
+    test('no open lines = all credit', () {
+      final a = allocatePayment(50, const []);
+      expect(a.lines, isEmpty);
+      expect(a.leftover, 50);
+    });
+
+    test('receipt code', () {
+      const r = Receipt(id: 'x', number: 7, userId: 'u', userName: 'n', amount: 1, method: 'cash');
+      expect(r.code, 'R-00007');
+    });
   });
 }

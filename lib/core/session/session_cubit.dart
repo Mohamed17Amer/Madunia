@@ -142,6 +142,12 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
+  /// Guest trial: enter the sandbox manager account directly.
+  Future<void> enterDemo(AppUser u) async {
+    await _auth.resetToAnonymous();
+    await _activate(u);
+  }
+
   Future<LoginResult> _enter(AppUser u, String? pin) async {
     if (!u.active) return const LoginResult.fail('err_user_disabled');
     if (u.hasPin) {

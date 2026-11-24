@@ -53,6 +53,9 @@ class AppUser {
   /// Bumped when a manager resets a forgotten PIN (gives a new auth account).
   final int pinVersion;
 
+  /// Guest trial account (sandbox apartment, removed after 24 hours).
+  final bool isDemo;
+
   const AppUser({
     required this.id,
     required this.uniqueName,
@@ -77,6 +80,7 @@ class AppUser {
     this.createdAt,
     this.hasPin = false,
     this.pinVersion = 0,
+    this.isDemo = false,
   });
 
   factory AppUser.fromMap(Map<String, dynamic> m, String id) => AppUser(
@@ -103,6 +107,7 @@ class AppUser {
     createdAt: F.date(m['createdAt']),
     hasPin: F.boolean(m['hasPin']),
     pinVersion: F.integer(m['pinVersion']),
+    isDemo: F.boolean(m['isDemo']),
   );
 
   /// Name to show in the UI.

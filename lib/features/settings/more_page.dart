@@ -63,6 +63,7 @@ class MorePage extends StatelessWidget {
                 if (apt != null) ...[
                   _Item(Icons.rule_rounded, context.t('rules'), () => context.push('/apt/${apt.id}/rules')),
                   _Item(Icons.forum_rounded, context.t('inquiries'), () => context.push('/apt/${apt.id}/inquiries')),
+                  _Item(Icons.receipt_rounded, context.t('receipts'), () => context.push('/apt/${apt.id}/receipts')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.push('/apt/${apt.id}/resident/${me.id}')),
                 ],

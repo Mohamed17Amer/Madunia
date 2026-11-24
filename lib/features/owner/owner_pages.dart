@@ -10,6 +10,7 @@ import '../../core/services/users_repo.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../common/apartment_actions.dart';
 
 const _places = PlacesRepo();
 
@@ -205,12 +206,27 @@ class _AptCard extends StatelessWidget {
               context.tf('n_residents', {'n': rs.length}),
               '${context.t('manager')}: ${mgr?.displayName ?? context.t('none')}',
             ].join(' · ')),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                MoneyText(owed, colored: true),
-                Text(context.t('due'), style: const TextStyle(fontSize: 11)),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    MoneyText(owed, colored: true),
+                    Text(context.t('due'), style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+                IconButton(
+                  tooltip: context.t('more'),
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onPressed: () {
+                    final me = context.read<SessionCubit>().state.user;
+                    if (me != null) {
+                      showApartmentActions(context, me: me, apt: apt, managerName: mgr?.displayName);
+                    }
+                  },
+                ),
               ],
             ),
             onTap: () => context.push('/apt/${apt.id}'),

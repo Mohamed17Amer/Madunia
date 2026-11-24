@@ -18,6 +18,7 @@ import '../owner/owner_pages.dart';
 import '../platform/platform_pages.dart';
 import '../resident/resident_home_page.dart';
 import '../settings/more_page.dart';
+import '../../core/services/demo_service.dart';
 
 class _Tab {
   final IconData icon;
@@ -163,8 +164,41 @@ class _HomeShellState extends State<HomeShell> {
     );
 
     // Managers and owners hold everyone's money data: nudge them to lock it.
-    final nudge = me.isManager && !me.hasPin && !_pinNudgeHidden;
-    final content = nudge
+    final nudge = me.isManager && !me.hasPin && !_pinNudgeHidden && !me.isDemo;
+    final demoBar = me.isDemo
+        ? Material(
+            color: const Color(0xFFB8935A).withValues(alpha: 0.18),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded, size: 20),
+                  const Gap(8),
+                  Expanded(child: Text(context.t('demo_banner'), style: const TextStyle(fontSize: 12.5))),
+                  FilledButton(
+                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                    onPressed: Brand.contact,
+                    child: Text(context.t('demo_subscribe')),
+                  ),
+                  IconButton(
+                    tooltip: context.t('demo_exit'),
+                    icon: const Icon(Icons.logout_rounded),
+                    onPressed: () async {
+                      final cubit = context.read<SessionCubit>();
+                      await const DemoService().forget();
+                      for (final a in [...cubit.state.accounts]) {
+                        final u = cubit.state.user;
+                        if (u != null && a.userId == u.id) await cubit.removeAccount(a.userId);
+                      }
+                      await cubit.logout();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          )
+        : null;
+    final content0 = nudge
         ? Column(
             children: [
               Material(
@@ -185,6 +219,9 @@ class _HomeShellState extends State<HomeShell> {
             ],
           )
         : body;
+    final content = demoBar == null
+        ? content0
+        : Column(children: [demoBar, Expanded(child: content0)]);
 
     return FreshNotificationListener(
       child: Scaffold(

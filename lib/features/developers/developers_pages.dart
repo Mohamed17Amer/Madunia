@@ -15,6 +15,7 @@ import '../../core/utils/launch.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/celebration.dart';
 
 const _repo = DevelopersRepo();
 
@@ -399,7 +400,11 @@ class _DevEditorState extends State<_DevEditor> {
         order: e?.order ?? 999,
         visible: _visible,
       ));
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      if (e == null) {
+        celebrate(context, context.tf('celebrate_new_dev', {'name': _name.text.trim()}), icon: Icons.groups_rounded);
+      }
+      Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _error = context.t('err_generic'));
     } finally {

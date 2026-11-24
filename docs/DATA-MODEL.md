@@ -38,6 +38,9 @@
 | `notifications/{id}` | `userId`, `title`, `body`, `type`, `read`, `apartmentId`, `fromName` |
 | `attachments/{id}` + `chunks/{i}` | الملفات (صور الإيصالات والمستندات) مقسومة base64 جوه Firestore، 3MB بالكتير للملف |
 | `platform/config` | تاريخ وتقرير الربط |
+| `apartments/{id}/inquiries/{id}` | استفسارات السكان والردود (CHANGES-4) |
+| `apartments/{id}/receipts/{id}` | سندات القبض المترقّمة (CHANGES-5) |
+| `developers/{id}` | فريق التطوير (CHANGES-4) |
 
 ## البنود الثابتة الشهرية
 - مفيش cron على الخطة المجانية. البنود بتنزل أول ما أي حد من الشقة يفتح التطبيق في اليوم المحدد أو بعده.

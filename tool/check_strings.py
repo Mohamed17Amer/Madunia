@@ -27,7 +27,7 @@ dynamic_prefixes = {
     'role_': ['resident','manager','buildingOwner','platformOwner'],
     'ms_': ['open','in_progress','done','rejected'],
     'prio_': ['low','normal','urgent'],
-    'pay_': ['instapay','wallet','cash'],
+    'pay_': ['instapay','wallet','cash','bank'],
     'f_': ['all','due','paid'],
     'mode_': ['each','split','custom'],
 }

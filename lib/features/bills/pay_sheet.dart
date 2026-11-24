@@ -13,20 +13,26 @@ import '../../core/widgets/attachments.dart';
 import '../../core/widgets/ui.dart';
 
 const _methods = ['instapay', 'wallet', 'cash'];
+/// The manager may also record a bank transfer.
+const managerPayMethods = ['cash', 'instapay', 'wallet', 'bank'];
 
 /// Resident: pay with InstaPay / wallet / cash, then send "I paid".
+/// With [item] = null it pays [total] (everything owed); the manager's
+/// confirmation then settles the lines oldest first in one receipt.
 Future<void> showPaySheet(
   BuildContext context, {
-  required BillItem item,
+  BillItem? item,
+  double? total,
   required AppUser me,
   required Apartment apt,
-}) => showAppSheet<void>(context, _PaySheet(item: item, me: me, apt: apt));
+}) => showAppSheet<void>(context, _PaySheet(item: item, total: total ?? item?.remaining ?? 0, me: me, apt: apt));
 
 class _PaySheet extends StatefulWidget {
-  final BillItem item;
+  final BillItem? item;
+  final double total;
   final AppUser me;
   final Apartment apt;
-  const _PaySheet({required this.item, required this.me, required this.apt});
+  const _PaySheet({required this.item, required this.total, required this.me, required this.apt});
 
   @override
   State<_PaySheet> createState() => _PaySheetState();
@@ -35,7 +41,7 @@ class _PaySheet extends StatefulWidget {
 class _PaySheetState extends State<_PaySheet> {
   final _form = GlobalKey<FormState>();
   late final _amount = TextEditingController(
-    text: widget.item.remaining.toStringAsFixed(widget.item.remaining % 1 == 0 ? 0 : 2),
+    text: widget.total.toStringAsFixed(widget.total % 1 == 0 ? 0 : 2),
   );
   final _ref = TextEditingController();
   late String _method = widget.apt.payment.hasInstapay
@@ -55,7 +61,7 @@ class _PaySheetState extends State<_PaySheet> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     final amount = Money.parse(_amount.text)!;
-    if (amount > widget.item.remaining + 0.01) {
+    if (widget.item != null && amount > widget.total + 0.01) {
       setState(() => _error = context.t('err_amount_more'));
       return;
     }
@@ -67,7 +73,7 @@ class _PaySheetState extends State<_PaySheet> {
       String? attId;
       if (_receipt != null) {
         attId = await const AttachmentsRepo().upload(
-          ownerPath: 'apartments/${widget.apt.id}/receipts/${widget.item.id}',
+          ownerPath: 'apartments/${widget.apt.id}/receipts/${widget.item?.id ?? 'all_${widget.me.id}'}',
           bytes: _receipt!.bytes,
           name: _receipt!.name,
           mime: _receipt!.mime,
@@ -83,6 +89,7 @@ class _PaySheetState extends State<_PaySheet> {
         reference: _ref.text,
         attachmentId: attId,
         managerId: widget.apt.managerId,
+        allLabel: context.t('pay_all_label'),
       );
       if (!mounted) return;
       final m = ScaffoldMessenger.of(context);
@@ -111,7 +118,7 @@ class _PaySheetState extends State<_PaySheet> {
           children: [
             Text(context.t('pay_title'), style: Theme.of(context).textTheme.titleLarge),
             const Gap(4),
-            Text(widget.item.recordName, style: TextStyle(color: cs.onSurfaceVariant)),
+            Text(widget.item?.recordName ?? context.t('pay_all_label'), style: TextStyle(color: cs.onSurfaceVariant)),
             const Gap(16),
             ChoiceRow<String>(
               values: _methods,
@@ -282,7 +289,7 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
             AmountField(controller: _amount, label: context.t('amount')),
             const Gap(12),
             ChoiceRow<String>(
-              values: _methods,
+              values: managerPayMethods,
               selected: _method,
               label: (m) => Labels.method(context, m),
               icon: Labels.methodIcon,

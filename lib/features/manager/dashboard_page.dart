@@ -14,6 +14,7 @@ import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import '../notifications/broadcast_sheet.dart';
+import '../payments/receipts_pages.dart';
 
 /// Apartment overview for the manager (and for owners drilling down).
 class DashboardPage extends StatelessWidget {
@@ -187,6 +188,8 @@ class _DashboardState extends State<_Dashboard> {
                     _Action(Icons.call_split_rounded, context.t('split_bill'), () => context.push('$base/bill/new?split=1')),
                     _Action(Icons.event_repeat_rounded, context.t('recurring'), () => context.push('$base/recurring')),
                     _Action(Icons.group_rounded, context.t('residents'), () => context.push('$base/residents')),
+                    _Action(Icons.add_card_rounded, context.t('collect'), () => showCollectSheet(context, d)),
+                    _Action(Icons.receipt_rounded, context.t('receipts'), () => context.push('$base/receipts')),
                     _Action(Icons.verified_rounded, context.t('payments'), () => context.push('$base/payments')),
                     _Action(Icons.menu_book_rounded, context.t('ledger'), () => context.push('$base/ledger')),
                     _Action(Icons.build_rounded, context.t('maintenance'), () => context.push('$base/maintenance')),

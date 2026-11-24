@@ -17,6 +17,7 @@ import '../../core/utils/usernames.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_admin.dart';
+import '../../core/widgets/celebration.dart';
 
 /// Full profile in steps. Used for:
 /// - my own profile (userId == null)
@@ -224,12 +225,12 @@ class _FormState extends State<_Form> {
           role: _role,
           apartmentId: _role == UserRole.buildingOwner || _role == UserRole.platformOwner
               ? null
-              : widget.aptId,
+              : _aptId,
           buildingIds: widget.newBuildingIds,
           roomLabel: _room.text,
         );
         await _users.update(id, fields);
-        await const ActivityRepo().log(widget.aptId, widget.me, 'resident_added', _username.text.trim());
+        await const ActivityRepo().log(_aptId, widget.me, 'resident_added', _username.text.trim());
       } else {
         if (_username.text.trim() != t!.uniqueName) fields['uniqueName'] = _username.text;
         if (_adminStep) {
@@ -241,6 +242,10 @@ class _FormState extends State<_Form> {
         await const ActivityRepo().log(t!.apartmentId, widget.me, 'profile_edited', t!.uniqueName);
       }
       if (!mounted) return;
+      if (widget.isNew) {
+        final who = _fullName.text.trim().isNotEmpty ? _fullName.text.trim() : _username.text.trim();
+        celebrate(context, context.tf('celebrate_new_person', {'name': who}), icon: Icons.person_add_alt_1_rounded);
+      }
       final m = ScaffoldMessenger.of(context);
       final text = context.t('saved');
       Navigator.of(context).pop();
@@ -407,7 +412,7 @@ class _FormState extends State<_Form> {
             icon: Labels.roleIcon,
             onChanged: (r) => setState(() => _role = r),
           ),
-          if (!widget.isNew && widget.me.isBuildingOwner)
+          if (widget.me.isBuildingOwner && (!widget.isNew || widget.aptId == null))
             StreamBuilder<List<Apartment>>(
               stream: _apartments,
               builder: (context, snap) {

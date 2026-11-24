@@ -134,6 +134,9 @@ class MaintenanceRequest {
 
 /// `apartments/{id}/paymentClaims/{id}` — "I paid" from a resident.
 class PaymentClaim {
+  /// itemId of a claim that pays everything the resident owes.
+  static const allItems = '*';
+
   final String id;
   final String userId;
   final String userName;

@@ -18,6 +18,8 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_admin.dart';
+import '../common/apartment_actions.dart';
+import '../../core/services/demo_service.dart';
 
 /// Platform owner console: numbers, migration, all apartments.
 class PlatformHomePage extends StatefulWidget {
@@ -196,7 +198,9 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                 SectionTitle(context.t('apartments')),
                 StreamView<List<Apartment>>(
                   stream: _apts,
-                  builder: (context, list) {
+                  builder: (context, all) {
+                    final list = all.where((a) => !a.isDemo).toList();
+                    final demos = all.length - list.length;
                     final hasLegacy = list.any((a) => a.id == Refs.legacyApartmentId);
                     return Column(
                       children: [
@@ -209,6 +213,23 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                               onTap: () => context.push('/apt/${Refs.legacyApartmentId}'),
                             ),
                           ),
+                        if (demos > 0)
+                          Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.auto_awesome_rounded),
+                              title: Text(context.tf('demo_count', {'n': demos})),
+                              subtitle: Text(context.t('demo_cleanup_hint')),
+                              trailing: TextButton(
+                                onPressed: () async {
+                                  final ok = await confirm(context, title: context.t('demo_cleanup_q'));
+                                  if (!ok) return;
+                                  final n = await const DemoService().cleanup(everything: true);
+                                  if (context.mounted) showSnack(context, context.tf('demo_cleaned', {'n': n}));
+                                },
+                                child: Text(context.t('delete')),
+                              ),
+                            ),
+                          ),
                         for (final a in list)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
@@ -217,7 +238,14 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                                 leading: const Icon(Icons.door_front_door_rounded),
                                 title: Text(a.name),
                                 subtitle: Text(a.buildingId == null ? context.t('no_building') : a.address),
-                                trailing: const Icon(Icons.chevron_left_rounded),
+                                trailing: IconButton(
+                                  tooltip: context.t('more'),
+                                  icon: const Icon(Icons.more_vert_rounded),
+                                  onPressed: () {
+                                    final me = context.read<SessionCubit>().state.user;
+                                    if (me != null) showApartmentActions(context, me: me, apt: a);
+                                  },
+                                ),
                                 onTap: () => context.push('/apt/${a.id}'),
                               ),
                             ),
@@ -264,6 +292,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
         builder: (context, all) {
           final q = Arabic.normalize(_q);
           final list = all.where((u) {
+            if (u.isDemo) return false;
             if (_role != null && u.role != _role) return false;
             if (q.isEmpty) return true;
             return Arabic.normalize('${u.uniqueName} ${u.fullName} ${u.phoneNumber}').contains(q);
