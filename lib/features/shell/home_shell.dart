@@ -6,6 +6,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../bills/resident_bill_page.dart';
 import '../maintenance/maintenance_pages.dart';
@@ -53,10 +54,10 @@ class _HomeShellState extends State<HomeShell> {
     final me = context.read<SessionCubit>().state.user;
     if (me == null) return;
     final keys = switch (me.role) {
-      UserRole.resident => const ['intro_r1', 'intro_r2', 'intro_r3'],
-      UserRole.manager => const ['intro_m1', 'intro_m2', 'intro_m3', 'intro_m4'],
-      UserRole.buildingOwner => const ['intro_o1', 'intro_o2'],
-      UserRole.platformOwner => const ['intro_p1', 'intro_p2'],
+      UserRole.resident => const ['intro_r1', 'intro_r2', 'intro_r3', 'long_press_hint'],
+      UserRole.manager => const ['intro_m1', 'intro_m2', 'intro_m3', 'intro_m4', 'long_press_hint'],
+      UserRole.buildingOwner => const ['intro_o1', 'intro_o2', 'long_press_hint'],
+      UserRole.platformOwner => const ['intro_p1', 'intro_p2', 'long_press_hint'],
     };
     await showDialog<void>(
       context: context,
@@ -190,6 +191,7 @@ class _HomeShellState extends State<HomeShell> {
           title: Text(tabs[_index].label == context.t('more') ? context.t('more') : title),
           actions: [
             NotificationBell(onTap: () => context.push('/notifications')),
+            const ShotButton(),
             IconButton(
               tooltip: context.t('switch_user'),
               icon: const Icon(Icons.switch_account_rounded),

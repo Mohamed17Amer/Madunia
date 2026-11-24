@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
+import '../../core/services/biometric_service.dart';
 import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'pin_widgets.dart';
 
@@ -143,10 +145,24 @@ class _LoginPageState extends State<LoginPage> {
                           leading: Avatar(text: a.displayName.isEmpty ? '?' : a.displayName.characters.first),
                           title: Text(a.displayName),
                           subtitle: Text('@${a.username} · ${Labels.role(context, UserRoleX.parse(a.role))}'),
-                          trailing: IconButton(
-                            tooltip: context.t('remove'),
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => context.read<SessionCubit>().removeAccount(a.userId),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FutureBuilder<bool>(
+                                future: const BiometricService().isEnabledFor(a.userId),
+                                builder: (context, f) => f.data == true
+                                    ? Tooltip(
+                                        message: context.t('face_login'),
+                                        child: Icon(Icons.face_rounded, color: cs.primary),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              IconButton(
+                                tooltip: context.t('remove'),
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () => context.read<SessionCubit>().removeAccount(a.userId),
+                              ),
+                            ],
                           ),
                           onTap: _busy ? null : () => _go(a.username),
                         ),
@@ -268,7 +284,7 @@ class _SetupPageState extends State<SetupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('first_setup'))),
+      appBar: AppBar(title: Text(context.t('first_setup')), actions: const [ShotButton()]),
       body: _hasOwner == null
           ? const LoadingView()
           : _hasOwner! || _code.isEmpty

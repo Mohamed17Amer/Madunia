@@ -8,6 +8,7 @@ import '../../core/models/app_user.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 
 const _places = PlacesRepo();
@@ -23,7 +24,7 @@ class BuildingsPage extends StatelessWidget {
     if (me == null) return const LoadingView();
     final body = _BuildingsList(me: me);
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('buildings'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('buildings')), actions: const [ShotButton()]), body: body);
   }
 }
 
@@ -115,6 +116,7 @@ class BuildingPage extends StatelessWidget {
                   icon: const Icon(Icons.edit_rounded),
                   onPressed: () => showBuildingEditor(context, me, edit: b),
                 ),
+              const ShotButton(),
             ],
           ),
           floatingActionButton: b == null || me == null

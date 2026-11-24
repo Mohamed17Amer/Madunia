@@ -1,5 +1,6 @@
 package com.example.madunia
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// local_auth (face / fingerprint login) needs a FragmentActivity.
+class MainActivity : FlutterFragmentActivity()

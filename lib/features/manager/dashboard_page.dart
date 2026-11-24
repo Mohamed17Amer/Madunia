@@ -10,6 +10,7 @@ import '../../core/services/notifications_repo.dart';
 import '../../core/services/recurring_service.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import '../notifications/broadcast_sheet.dart';
@@ -28,7 +29,7 @@ class DashboardPage extends StatelessWidget {
       builder: (context, d) => _Dashboard(data: d),
     );
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('apartment'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('apartment')), actions: const [ShotButton()]), body: body);
   }
 }
 

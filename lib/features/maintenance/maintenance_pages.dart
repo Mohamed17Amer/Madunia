@@ -10,6 +10,7 @@ import '../../core/services/maintenance_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/attachments.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -25,7 +26,7 @@ class MaintenanceListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = AptLoader(aptId: aptId, builder: (context, d) => _List(data: d));
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('maintenance'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('maintenance')), actions: const [ShotButton()]), body: body);
   }
 }
 
@@ -91,7 +92,20 @@ class _ListState extends State<_List> {
                         message: context.t('no_requests_hint'),
                       ),
                     for (final m in list)
-                      Padding(
+                      ItemActions(
+                        shotName: 'maintenance',
+                        copyText: () => [
+                          m.title,
+                          '${Labels.maintenanceStatus(context, m.status)} · ${Labels.priority(context, m.priority)}',
+                          if (m.place.isNotEmpty) m.place,
+                          if (m.description.isNotEmpty) m.description,
+                          if (m.cost > 0) '${context.t('repair_cost')}: ${Money.format(m.cost)}',
+                          '${m.createdByName} · ${Dates.day(m.createdAt)}',
+                        ].join('\n'),
+                        onEdit: d.canManage || m.createdById == d.me.id
+                            ? () => showMaintenanceEditor(context, d, edit: m)
+                            : null,
+                        child: Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Card(
                           clipBehavior: Clip.antiAlias,
@@ -131,6 +145,7 @@ class _ListState extends State<_List> {
                             ),
                           ),
                         ),
+                      ),
                       ),
                   ],
                 ),
@@ -264,7 +279,7 @@ class MaintenanceDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.t('request'))),
+    appBar: AppBar(title: Text(context.t('request')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
       builder: (context, d) => StreamBuilder<MaintenanceRequest?>(

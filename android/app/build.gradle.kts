@@ -45,3 +45,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // AppCompat themes for the face / fingerprint dialog (local_auth) on Android 7-8.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

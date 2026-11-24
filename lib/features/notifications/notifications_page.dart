@@ -5,6 +5,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/models/records.dart';
 import '../../core/services/notifications_repo.dart';
 import '../../core/utils/dates.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'inbox_cubit.dart';
 
@@ -57,7 +58,10 @@ class NotificationsPage extends StatelessWidget {
                         key: ValueKey(n.id),
                         onDismissed: (_) => repo.delete(n.id),
                         background: Container(color: cs.errorContainer),
-                        child: Card(
+                        child: ItemActions(
+                          shotName: 'notification',
+                          copyText: () => [n.title, if (n.body.isNotEmpty) n.body].join('\n'),
+                          child: Card(
                           color: n.read ? null : cs.primaryContainer.withValues(alpha: 0.45),
                           child: ListTile(
                             leading: Icon(iconFor(n.type), color: cs.primary),
@@ -72,6 +76,7 @@ class NotificationsPage extends StatelessWidget {
                             isThreeLine: n.body.isNotEmpty,
                             onTap: n.read ? null : () => repo.markRead(n.id),
                           ),
+                          ),
                         ),
                       ),
                     ),
@@ -83,7 +88,7 @@ class NotificationsPage extends StatelessWidget {
       },
     );
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('notifications'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('notifications')), actions: const [ShotButton()]), body: body);
   }
 }
 

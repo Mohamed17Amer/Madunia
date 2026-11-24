@@ -5,6 +5,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -15,7 +16,7 @@ class ApartmentSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.t('apt_settings'))),
+    appBar: AppBar(title: Text(context.t('apt_settings')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
       requireManage: true,

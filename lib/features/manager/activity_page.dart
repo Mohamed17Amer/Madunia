@@ -4,6 +4,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/models/records.dart';
 import '../../core/services/activity_repo.dart';
 import '../../core/utils/dates.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -14,7 +15,7 @@ class ActivityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.t('activity'))),
+    appBar: AppBar(title: Text(context.t('activity')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
       requireManage: true,
@@ -33,13 +34,21 @@ class ActivityPage extends StatelessWidget {
               final a = list[i];
               final label = context.t('act_${a.action}');
               return Constrained(
-                child: ListTile(
+                child: ItemActions(
+                  shotName: 'activity',
+                  copyText: () => [
+                    '${a.actorName}: ${label.startsWith('act_') ? a.action : label}',
+                    if (a.details.isNotEmpty) a.details,
+                    Dates.dayTime(a.createdAt),
+                  ].join('\n'),
+                  child: ListTile(
                   leading: Icon(Icons.bolt_rounded, color: cs.primary),
                   title: Text('${a.actorName}: ${label.startsWith('act_') ? a.action : label}'),
                   subtitle: Text([
                     if (a.details.isNotEmpty) a.details,
                     Dates.dayTime(a.createdAt),
                   ].join(' · ')),
+                  ),
                 ),
               );
             },

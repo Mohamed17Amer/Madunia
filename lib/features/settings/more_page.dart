@@ -8,6 +8,7 @@ import '../../core/models/app_user.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../auth/pin_widgets.dart';
 
@@ -214,7 +215,7 @@ class AppearancePage extends StatelessWidget {
     final s = context.watch<SettingsCubit>().state;
     final c = context.read<SettingsCubit>();
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('appearance'))),
+      appBar: AppBar(title: Text(context.t('appearance')), actions: const [ShotButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

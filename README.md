@@ -52,5 +52,5 @@ python3 tool/check_strings.py  # كل مفاتيح النصوص موجودة ف�
 - `lib/core/services/`: كل الكتابة والقراءة من Firestore.
 - `lib/features/`: الشاشات حسب الميزة.
 - `lib/core/l10n/strings_ar.dart` و`strings_en.dart`: كل النصوص.
-- `docs/CHANGES-1.md` و`docs/CHANGES-2.md`: اللي اتعمل في كل جولة وحالة كل بند.
+- `docs/CHANGES-1.md` و`CHANGES-2.md` و`CHANGES-3.md`: اللي اتعمل في كل جولة وحالة كل بند.
 - `docs/SECURITY.md`: حدود الأمان (مهم تقراه قبل النشر).

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/ui.dart';
 
@@ -103,15 +104,35 @@ class _PinDialogState extends State<_PinDialog> {
   );
 }
 
-/// Runs a login / switch attempt and asks for the PIN as many times as needed.
+/// Runs a login / switch attempt. When the account needs a PIN it tries face
+/// login first (if turned on for that account on this device), then asks for
+/// the PIN as many times as needed.
 /// Returns `LoginResult.fail('pin_cancelled')` if the user closes the dialog.
 Future<LoginResult> attemptWithPin(
   BuildContext context, {
   required String accountName,
   required Future<LoginResult> Function(String? pin) attempt,
 }) async {
+  const bio = BiometricService();
   var r = await attempt(null);
+  var triedFace = false;
   while (r.needsPin) {
+    if (!context.mounted) return r;
+    final uid = r.userId;
+    if (!triedFace && uid != null && await bio.isEnabledFor(uid)) {
+      triedFace = true;
+      if (!context.mounted) return r;
+      final saved = await bio.unlockPin(uid, context.tf('face_reason', {'name': accountName}));
+      if (saved != null) {
+        r = await attempt(saved);
+        // The PIN was changed or reset elsewhere: forget the saved one.
+        if (r.errorKey == 'err_pin_wrong') {
+          await bio.disable(uid);
+          r = LoginResult.fail('need_pin', userId: uid);
+        }
+        continue;
+      }
+    }
     if (!context.mounted) return r;
     final pin = await askPin(
       context,

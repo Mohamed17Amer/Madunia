@@ -12,6 +12,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/attachments.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -33,7 +34,7 @@ class LedgerPage extends StatelessWidget {
       },
     );
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('ledger'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('ledger')), actions: const [ShotButton()]), body: body);
   }
 }
 
@@ -204,7 +205,17 @@ class _LedgerState extends State<_Ledger> {
                     for (final e in shown)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Card(
+                        child: ItemActions(
+                          shotName: 'ledger',
+                          copyText: () => [
+                            '${context.t(e.isIncome ? 'income' : 'expense')}: ${e.title}',
+                            '${context.t('amount')}: ${Money.format(e.amount)}',
+                            '${Labels.ledgerCategory(context, e.category)} · ${Dates.day(e.date)}',
+                            if (e.note.isNotEmpty) e.note,
+                            d.apt.name,
+                          ].join('\n'),
+                          onEdit: d.canManage ? () => showLedgerEditor(context, d, edit: e) : null,
+                          child: Card(
                           child: ListTile(
                             leading: CircleAvatar(
                               backgroundColor: (e.isIncome ? const Color(0xFF2E7D6B) : const Color(0xFFC0563A))
@@ -239,6 +250,7 @@ class _LedgerState extends State<_Ledger> {
                               ],
                             ),
                             onTap: () => showLedgerEditor(context, d, edit: e),
+                          ),
                           ),
                         ),
                       ),

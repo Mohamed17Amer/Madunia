@@ -7,6 +7,7 @@ import '../../core/models/recurring_template.dart';
 import '../../core/services/recurring_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -17,7 +18,7 @@ class RecurringPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.t('recurring'))),
+    appBar: AppBar(title: Text(context.t('recurring')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
       requireManage: true,
@@ -70,7 +71,15 @@ class _ListState extends State<_List> {
                     if (list.isEmpty)
                       EmptyState(icon: Icons.event_repeat_rounded, title: context.t('no_recurring')),
                     for (final t in list)
-                      Padding(
+                      ItemActions(
+                        shotName: 'recurring',
+                        copyText: () => [
+                          '${Labels.category(context, t.category)}: ${t.recordName}',
+                          '${context.t('amount')}: ${Money.format(t.recordMoneyValue)}',
+                          '${context.t('day_of_month')}: ${t.dayOfMonth}',
+                        ].join('\n'),
+                        onEdit: () => showRecurringEditor(context, d, edit: t),
+                        child: Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Card(
                           child: ListTile(
@@ -101,6 +110,7 @@ class _ListState extends State<_List> {
                             onTap: () => showRecurringEditor(context, d, edit: t),
                           ),
                         ),
+                      ),
                       ),
                   ],
                 ),

@@ -6,6 +6,7 @@ import '../../core/models/records.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/widgets/attachments.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -20,6 +21,7 @@ class PaymentsPage extends StatelessWidget {
     child: Scaffold(
       appBar: AppBar(
         title: Text(context.t('payments')),
+        actions: const [ShotButton()],
         bottom: TabBar(tabs: [
           Tab(text: context.t('waiting')),
           Tab(text: context.t('history')),

@@ -515,4 +515,20 @@ const Map<String, String> stringsEn = {
   'backup_json_hint': 'A JSON file on your device; read-only, changes nothing',
   'pin_nudge': 'Your account holds the apartment accounts and is not locked. Set a PIN now',
   'later': 'Later',
+  'username_auto_hint': 'Made from the name + 3 random characters, always unique. You can edit it.',
+  'username_new_letters': 'Other letters',
+  // copy / edit / screenshot
+  'screenshot': 'Screenshot',
+  'screenshot_item': 'Picture of this item',
+  'save_image': 'Save image',
+  'long_press_hint': 'Long-press (or right-click) any line: copy, edit, picture',
+  // face login
+  'face_login': 'Face / fingerprint login',
+  'face_login_hint': 'Open the app and your account with your face or fingerprint instead of typing the PIN.',
+  'face_needs_pin': 'Set a PIN first, then turn on face login.',
+  'face_unavailable': 'No face or fingerprint is set up on this device (or you are on the web).',
+  'face_reason': 'Sign in to {name}',
+  'face_enable_reason': 'Confirm your face to turn on face login',
+  'face_on_done': 'Face login is on',
+  'face_failed': 'Face or fingerprint not confirmed',
 };

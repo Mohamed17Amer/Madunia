@@ -11,6 +11,7 @@ import 'package:madunia/core/utils/arabic.dart';
 import 'package:madunia/core/utils/dates.dart';
 import 'package:madunia/core/utils/launch.dart';
 import 'package:madunia/core/utils/money.dart';
+import 'package:madunia/core/utils/usernames.dart';
 
 void main() {
   group('Money', () {
@@ -175,6 +176,26 @@ void main() {
       expect(a == b, isFalse);
       expect(a, a.toLowerCase());
       expect(AuthService.emailFor('AbC', 1) == a, isFalse);
+    });
+  });
+
+  group('Usernames', () {
+    test('name + 3 random characters', () {
+      final sfx = Usernames.suffix();
+      expect(sfx.length, 3);
+      expect(RegExp(r'^[a-z2-9]{3}$').hasMatch(sfx), isTrue);
+      expect(Usernames.make('Ahmed Ali', 'k7m'), 'ahmedk7m');
+    });
+
+    test('Arabic names become Latin letters', () {
+      expect(Usernames.base('محمد علي'), 'mhmd');
+      expect(Usernames.base('شريف'), 'shryf');
+      expect(Usernames.base(''), 'user');
+      expect(Usernames.base('!!!'), 'user');
+    });
+
+    test('max 12 letters before the suffix', () {
+      expect(Usernames.base('abcdefghijklmnopq').length, 12);
     });
   });
 }

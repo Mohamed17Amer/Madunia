@@ -9,6 +9,7 @@ import '../../core/services/bills_repo.dart';
 import '../../core/services/ledger_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import 'bill_sheet.dart';
@@ -40,6 +41,7 @@ class BillEditorPage extends StatelessWidget {
         title: Text(context.t(edit != null
             ? 'edit_item'
             : (isCredit ? 'add_credit' : 'add_bill'))),
+        actions: const [ShotButton()],
       ),
       body: AptLoader(
         aptId: aptId,

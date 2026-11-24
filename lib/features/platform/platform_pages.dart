@@ -13,6 +13,7 @@ import '../../core/services/users_repo.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 
 /// Platform owner console: numbers, migration, all apartments.
@@ -241,7 +242,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('all_users'))),
+      appBar: AppBar(title: Text(context.t('all_users')), actions: const [ShotButton()]),
       floatingActionButton: FloatingActionButton(
         heroTag: 'add_user_any',
         onPressed: () => context.push('/account/new?role=resident'),

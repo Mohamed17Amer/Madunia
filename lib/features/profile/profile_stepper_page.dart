@@ -13,6 +13,8 @@ import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/dates.dart';
+import '../../core/utils/usernames.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 
 /// Full profile in steps. Used for:
@@ -73,7 +75,7 @@ class _ProfileStepperPageState extends State<ProfileStepperPage> {
             ? context.t('my_profile')
             : context.t('edit_resident'));
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: const [ShotButton()]),
       body: _loading || me == null
           ? const LoadingView()
           : (!widget.isNew && _target == null)
@@ -134,6 +136,28 @@ class _FormState extends State<_Form> {
   bool _busy = false;
   String? _error;
 
+  // New accounts: username = name + 3 random characters, unique.
+  String _suffix = Usernames.suffix();
+  bool _manualUser = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isNew) _fullName.addListener(_autoUsername);
+  }
+
+  void _autoUsername() {
+    if (!widget.isNew || _manualUser) return;
+    final u = Usernames.make(_fullName.text, _suffix);
+    if (_username.text != u) setState(() => _username.text = u);
+  }
+
+  void _newSuffix() {
+    _suffix = Usernames.suffix();
+    _manualUser = false;
+    _autoUsername();
+  }
+
   late final Stream<List<Apartment>> _apartments = const PlacesRepo().watchApartments();
 
   bool get _isSelf => !widget.isNew && t?.id == widget.me.id;
@@ -186,6 +210,12 @@ class _FormState extends State<_Form> {
     };
     try {
       if (widget.isNew) {
+        // Auto usernames: on a clash just pick new random letters (up to 6 tries).
+        var tries = 0;
+        while (!_manualUser && tries < 6 && await _users.isTaken(_username.text)) {
+          tries++;
+          _newSuffix();
+        }
         final id = await _users.create(
           username: _username.text,
           phoneNumber: _phone.text,
@@ -256,14 +286,27 @@ class _FormState extends State<_Form> {
   );
 
   Widget _field(TextEditingController c, String label, IconData icon,
-      {TextInputType? type, bool ltr = false, String? Function(String?)? validator, int maxLines = 1}) {
+      {TextInputType? type,
+      bool ltr = false,
+      String? Function(String?)? validator,
+      int maxLines = 1,
+      ValueChanged<String>? onChanged,
+      Widget? suffix,
+      String? helper}) {
     return TextFormField(
       controller: c,
+      onChanged: onChanged,
       keyboardType: type,
       maxLines: maxLines,
       textDirection: ltr ? TextDirection.ltr : null,
       validator: validator,
-      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffix,
+        helperText: helper,
+        helperMaxLines: 2,
+      ),
     );
   }
 
@@ -303,10 +346,20 @@ class _FormState extends State<_Form> {
             ),
           ],
         ),
+        if (widget.isNew) _field(_fullName, context.t('full_name'), Icons.person_rounded),
         _field(_username, context.t('username'), Icons.alternate_email_rounded,
             ltr: true,
+            onChanged: widget.isNew ? (_) => _manualUser = true : null,
+            suffix: widget.isNew
+                ? IconButton(
+                    tooltip: context.t('username_new_letters'),
+                    icon: const Icon(Icons.casino_rounded),
+                    onPressed: _newSuffix,
+                  )
+                : null,
+            helper: widget.isNew ? context.t('username_auto_hint') : null,
             validator: (v) => (v == null || v.trim().length < 2) ? context.t('v_username') : null),
-        _field(_fullName, context.t('full_name'), Icons.person_rounded),
+        if (!widget.isNew) _field(_fullName, context.t('full_name'), Icons.person_rounded),
       ]),
       _mk(1, context.t('step_contact'), Icons.call_rounded, [
         _field(_phone, context.t('phone'), Icons.phone_rounded, type: TextInputType.phone, ltr: true),

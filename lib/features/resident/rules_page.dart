@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/utils/launch.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -13,7 +14,7 @@ class RulesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.t('rules'))),
+    appBar: AppBar(title: Text(context.t('rules')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
       builder: (context, d) {

@@ -8,11 +8,14 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import 'bill_sheet.dart';
 import 'bill_tile.dart';
 import 'statement.dart';
+import '../../core/l10n/labels.dart';
+import '../../core/utils/dates.dart';
 
 /// One resident's bill. Used by the resident ("my bill") and by the manager.
 class ResidentBillPage extends StatelessWidget {
@@ -42,7 +45,7 @@ class ResidentBillPage extends StatelessWidget {
       },
     );
     if (embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(context.t('bill'))), body: body);
+    return Scaffold(appBar: AppBar(title: Text(context.t('bill')), actions: const [ShotButton()]), body: body);
   }
 }
 
@@ -231,7 +234,24 @@ class _BillViewState extends State<_BillView> {
                     itemBuilder: (context, i) {
                       final it = list[i];
                       return Constrained(
-                        child: BillTile(
+                        child: ItemActions(
+                          shotName: 'bill',
+                          copyText: () => [
+                            '${Labels.category(context, it.category)}: ${it.recordName}',
+                            '${context.t('amount')}: ${Money.format(it.recordMoneyValue)}',
+                            if (it.paidAmount > 0.009) '${context.t('paid_part')}: ${Money.format(it.paidAmount)}',
+                            if (it.remaining > 0.009) '${context.t('statement_net')}: ${Money.format(it.remaining)}',
+                            if (it.dueDate != null) '${context.t('due')}: ${Dates.day(it.dueDate)}',
+                            if (it.note.isNotEmpty) it.note,
+                            '${r.displayName} · ${d.apt.name}',
+                          ].join('\n'),
+                          onEdit: d.canManage
+                              ? () => context.push(
+                                    '/apt/${d.apt.id}/bill/edit',
+                                    extra: BillEditArgs(item: it, credit: _showCredit),
+                                  )
+                              : null,
+                          child: BillTile(
                           item: it,
                           index: i,
                           credit: _showCredit,
@@ -251,6 +271,7 @@ class _BillViewState extends State<_BillView> {
                                   await _repo.setColor(it, c == -1 ? null : c, credit: _showCredit);
                                 }
                               : null,
+                          ),
                         ),
                       );
                     },

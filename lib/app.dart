@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/session/session_cubit.dart';
 import 'core/session/settings_cubit.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/item_actions.dart';
 import 'features/notifications/inbox_cubit.dart';
 
 class MaduniaApp extends StatefulWidget {
@@ -53,7 +54,8 @@ class _MaduniaAppState extends State<MaduniaApp> {
             final media = MediaQuery.of(context);
             final scaled = MediaQuery(
               data: media.copyWith(textScaler: TextScaler.linear(s.textScale)),
-              child: child ?? const SizedBox.shrink(),
+              // One boundary for the whole app: the screenshot button captures it.
+              child: RepaintBoundary(key: appShotKey, child: child ?? const SizedBox.shrink()),
             );
             // One live inbox per signed-in user, available to every route.
             return BlocBuilder<SessionCubit, SessionState>(

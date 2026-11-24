@@ -27,6 +27,8 @@ dependencies:
   url_launcher: ^6.3.3
   image_picker: ^1.2.4
   file_picker: ^13.4.1    # PDF attachments (static API: FilePicker.pickFile / saveFile)
+  local_auth: ^3.0.2      # face / fingerprint login
+  flutter_secure_storage: ^11.2.0  # keeps the PIN for face login (Keychain / Keystore)
 
   # Formatting (version is pinned by flutter_localizations)
   intl: any

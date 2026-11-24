@@ -7,6 +7,7 @@ import '../firebase/refs.dart';
 import '../models/apartment.dart';
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
+import '../services/biometric_service.dart';
 import '../services/places_repo.dart';
 import '../services/recurring_service.dart';
 import '../services/users_repo.dart';
@@ -44,8 +45,10 @@ class SessionState {
 class LoginResult {
   final bool ok;
   final String? errorKey;
-  const LoginResult.ok() : ok = true, errorKey = null;
-  const LoginResult.fail(this.errorKey) : ok = false;
+  /// Set when a PIN is needed, so the UI can try face login for that account.
+  final String? userId;
+  const LoginResult.ok() : ok = true, errorKey = null, userId = null;
+  const LoginResult.fail(this.errorKey, {this.userId}) : ok = false;
 
   /// The account has a PIN: ask for it and call again with `pin:`.
   bool get needsPin => errorKey == 'need_pin' || errorKey == 'err_pin_wrong';
@@ -59,6 +62,7 @@ class SessionCubit extends Cubit<SessionState> {
   static const _places = PlacesRepo();
   static const _recurring = RecurringService();
   static const _auth = AuthService();
+  static const _bio = BiometricService();
 
   // Local brake on top of Firebase's own throttling.
   final Map<String, int> _wrongPins = {};
@@ -91,6 +95,16 @@ class SessionCubit extends Cubit<SessionState> {
         await Prefs.setCurrentUserId(null);
         emit(SessionState(status: SessionStatus.loggedOut, accounts: accounts));
         return;
+      }
+      // Face lock: opening the app needs the face / fingerprint of the owner.
+      if (u.hasPin && await _bio.isEnabledFor(u.id)) {
+        final ok = await _bio.authenticate('افتح مديونية / Unlock Madunia');
+        if (!ok) {
+          await _auth.resetToAnonymous(); // so the account needs face or PIN again
+          await Prefs.setCurrentUserId(null);
+          emit(SessionState(status: SessionStatus.loggedOut, accounts: accounts));
+          return;
+        }
       }
       emit(SessionState(status: SessionStatus.loggedIn, user: u, accounts: accounts));
       _listen(u.id);
@@ -132,7 +146,7 @@ class SessionCubit extends Cubit<SessionState> {
     if (!u.active) return const LoginResult.fail('err_user_disabled');
     if (u.hasPin) {
       if (!_auth.isSignedInAs(u)) {
-        if (pin == null) return const LoginResult.fail('need_pin');
+        if (pin == null) return LoginResult.fail('need_pin', userId: u.id);
         final until = _lockedUntil[u.id];
         if (until != null && until.isAfter(DateTime.now())) {
           return const LoginResult.fail('err_pin_locked');
@@ -150,7 +164,7 @@ class SessionCubit extends Cubit<SessionState> {
               return const LoginResult.fail('err_pin_locked');
             }
           }
-          return LoginResult.fail(e.key);
+          return LoginResult.fail(e.key, userId: u.id);
         }
       }
     } else {

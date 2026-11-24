@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../auth/pin_widgets.dart';
 
@@ -17,7 +19,57 @@ class SecurityPage extends StatefulWidget {
 
 class _SecurityPageState extends State<SecurityPage> {
   static const _auth = AuthService();
+  static const _bio = BiometricService();
   bool _busy = false;
+  bool _bioAvailable = false;
+  bool _bioHasFace = false;
+  bool _bioOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBio();
+  }
+
+  Future<void> _loadBio() async {
+    final me = context.read<SessionCubit>().state.user;
+    final available = await _bio.isAvailable();
+    final face = available && await _bio.hasFace();
+    final on = me != null && await _bio.isEnabledFor(me.id);
+    if (mounted) {
+      setState(() {
+        _bioAvailable = available;
+        _bioHasFace = face;
+        _bioOn = on;
+      });
+    }
+  }
+
+  Future<void> _toggleBio(bool on) async {
+    final me = context.read<SessionCubit>().state.user!;
+    if (!on) {
+      await _bio.disable(me.id);
+      if (mounted) setState(() => _bioOn = false);
+      return;
+    }
+    final pin = await askPin(context, title: context.t('pin_current'));
+    if (pin == null || !mounted) return;
+    final reason = context.t('face_enable_reason');
+    final okMsg = context.t('face_on_done');
+    final failMsg = context.t('face_failed');
+    setState(() => _busy = true);
+    try {
+      await _auth.signInWithPin(me, pin); // checks the PIN is right
+      final ok = await _bio.enable(me.id, pin, reason);
+      if (!mounted) return;
+      setState(() => _bioOn = ok);
+      showSnack(context, ok ? okMsg : failMsg, error: !ok);
+    } on PinError catch (e) {
+      if (mounted) showSnack(context, context.t(e.key), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _run(Future<void> Function() job, String okKey) async {
     setState(() => _busy = true);
@@ -46,7 +98,10 @@ class _SecurityPageState extends State<SecurityPage> {
     if (old == null || !mounted) return;
     final pin = await askPin(context, title: context.t('pin_change'), confirmNew: true);
     if (pin == null) return;
-    await _run(() => _auth.changePin(me, old, pin), 'pin_changed_done');
+    await _run(() async {
+      await _auth.changePin(me, old, pin);
+      await _bio.updatePinIfEnabled(me.id, pin);
+    }, 'pin_changed_done');
   }
 
   Future<void> _remove() async {
@@ -61,7 +116,11 @@ class _SecurityPageState extends State<SecurityPage> {
     if (!ok || !mounted) return;
     final pin = await askPin(context, title: context.t('pin_current'));
     if (pin == null) return;
-    await _run(() => _auth.removeOwnPin(me, pin), 'pin_removed_done');
+    await _run(() async {
+      await _auth.removeOwnPin(me, pin);
+      await _bio.disable(me.id);
+      if (mounted) setState(() => _bioOn = false);
+    }, 'pin_removed_done');
   }
 
   @override
@@ -69,7 +128,7 @@ class _SecurityPageState extends State<SecurityPage> {
     final me = context.watch<SessionCubit>().state.user;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('security'))),
+      appBar: AppBar(title: Text(context.t('security')), actions: const [ShotButton()]),
       body: me == null
           ? const LoadingView()
           : ListView(
@@ -125,6 +184,20 @@ class _SecurityPageState extends State<SecurityPage> {
                         ),
                       ],
                       if (_busy) ...[const Gap(16), const LinearProgressIndicator()],
+                      const Gap(16),
+                      Card(
+                        child: SwitchListTile(
+                          secondary: Icon(_bioHasFace ? Icons.face_rounded : Icons.fingerprint_rounded),
+                          title: Text(context.t('face_login')),
+                          subtitle: Text(context.t(
+                            !_bioAvailable
+                                ? 'face_unavailable'
+                                : (me.hasPin ? 'face_login_hint' : 'face_needs_pin'),
+                          )),
+                          value: _bioOn,
+                          onChanged: (_bioAvailable && me.hasPin && !_busy) ? _toggleBio : null,
+                        ),
+                      ),
                       const Gap(20),
                       SectionTitle(context.t('pin_how')),
                       Text(context.t('pin_how_body')),

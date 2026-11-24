@@ -516,4 +516,20 @@ const Map<String, String> stringsAr = {
   'backup_json_hint': 'ملف JSON على جهازك، بيقرا بس ومش بيغيّر حاجة',
   'pin_nudge': 'حسابك فيه حسابات الشقة كلها ومش مقفول. اعمل PIN دلوقتي',
   'later': 'بعدين',
+  'username_auto_hint': 'بيتعمل لوحده من الاسم + 3 حروف عشوائية، ومش بيتكرر. تقدر تعدّله.',
+  'username_new_letters': 'حروف تانية',
+  // copy / edit / screenshot
+  'screenshot': 'صورة للشاشة',
+  'screenshot_item': 'صورة للعنصر ده',
+  'save_image': 'حفظ الصورة',
+  'long_press_hint': 'دوسة طويلة (أو كليك يمين) على أي بند: نسخ، تعديل، صورة',
+  // face login
+  'face_login': 'الدخول بالوجه أو البصمة',
+  'face_login_hint': 'افتح التطبيق وادخل حسابك بوشك أو بصمتك بدل ما تكتب الـ PIN.',
+  'face_needs_pin': 'اعمل PIN الأول، وبعدها فعّل الدخول بالوجه.',
+  'face_unavailable': 'الجهاز ده ما فيهوش وش أو بصمة متسجلة (أو انت على الويب).',
+  'face_reason': 'ادخل حساب {name}',
+  'face_enable_reason': 'أكّد وشك علشان تفعّل الدخول بالوجه',
+  'face_on_done': 'الدخول بالوجه اتفعّل',
+  'face_failed': 'ما اتأكدش الوش أو البصمة',
 };
