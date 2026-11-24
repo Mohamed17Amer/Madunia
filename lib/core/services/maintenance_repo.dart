@@ -103,7 +103,7 @@ class MaintenanceRepo {
     );
     await Refs.maintenanceCol(apartmentId).doc(req.id).update({
       'status': status,
-      if (cost != null) 'cost': cost,
+      'cost': ?cost,
       'updates': FieldValue.arrayUnion([upd.toMap()]),
       'updatedAt': FieldValue.serverTimestamp(),
     });

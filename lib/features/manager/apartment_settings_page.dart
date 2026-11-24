@@ -196,10 +196,8 @@ class _FormState extends State<_Form> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 buildDefaultDragHandles: true,
-                onReorder: (o, n) => setState(() {
-                  if (n > o) n--;
-                  _rules.insert(n, _rules.removeAt(o));
-                }),
+                // newIndex is already adjusted for the removed item.
+                onReorderItem: (o, n) => setState(() => _rules.insert(n, _rules.removeAt(o))),
                 children: [
                   for (var i = 0; i < _rules.length; i++)
                     ListTile(

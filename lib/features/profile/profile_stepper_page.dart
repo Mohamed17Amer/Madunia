@@ -232,7 +232,7 @@ class _FormState extends State<_Form> {
       title: context.t('delete_user_q'),
       label: context.t('type_delete'),
     );
-    if (typed != context.t('delete_word') || !mounted) return;
+    if (!mounted || typed != context.t('delete_word')) return;
     await _users.deleteHard(t!.id);
     await const ActivityRepo().log(t!.apartmentId, widget.me, 'resident_deleted', t!.uniqueName);
     if (mounted) Navigator.of(context).pop();

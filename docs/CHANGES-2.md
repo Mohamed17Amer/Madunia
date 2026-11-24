@@ -41,3 +41,7 @@
 - جديد: `lib/core/services/auth_service.dart`، `lib/features/auth/pin_widgets.dart`، `lib/features/settings/security_page.dart`، `firestore.rules`، `docs/CHANGES-2.md`.
 - اتعدّل: `pubspec.yaml`، `app_user.dart`، `session_cubit.dart`، `auth_pages.dart`، `more_page.dart`، `home_shell.dart`، `resident_bill_page.dart`، `attachments.dart`، `platform_repo.dart`، `platform_pages.dart`، `app_router.dart`، النصوص، `test/logic_test.dart`، `macos/Runner/*.entitlements`، `docs/SECURITY.md`.
 - madunia_admin: `lib/main.dart` (جلسة مجهولة).
+
+## fix02: نتيجة أول `flutter analyze` عندك (24 نوفمبر 2026)
+- عندك: `flutter analyze` = 0 errors و11 ملاحظة info، و`flutter test` = 17 اختبار عدّوا، والتطبيق فتح على Chrome.
+- اتصلحت الـ 11 ملاحظة: `?` بدل `if (x != null)` في 3 أماكن، وشيل import زيادة، و`onReorderItem` بدل `onReorder` (deprecated بعد 3.41)، وشيلنا استخدام `context` بعد `await` من غير `mounted` صح في صفحة المنصة وصفحة البروفايل.

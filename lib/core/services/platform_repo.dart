@@ -113,7 +113,7 @@ class PlatformRepo {
       if (d.data()['apartmentId'] != null) continue;
       await d.reference.update({
         'apartmentId': Refs.legacyApartmentId,
-        if (lastRun != null) 'lastRunMonth': lastRun,
+        'lastRunMonth': ?lastRun,
       });
       r.templatesLinked++;
     }

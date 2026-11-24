@@ -58,12 +58,12 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                 onPressed: () async {
                   try {
                     final out = await FilePicker.saveFile(fileName: name, bytes: bytes);
-                    if (out != null && context.mounted) {
+                    if (out != null && mounted) {
                       Navigator.pop(context);
                       showSnack(context, context.t('file_saved'));
                     }
                   } catch (_) {
-                    if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
+                    if (mounted) showSnack(context, context.t('err_generic'), error: true);
                   }
                 },
               ),
