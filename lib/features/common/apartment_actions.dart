@@ -6,6 +6,7 @@ import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/widgets/ui.dart';
+import 'user_picker.dart';
 
 /// Quick actions on one apartment for its building owner / the platform owner:
 /// rename it, add a resident under its manager, open it, open its settings.
@@ -43,6 +44,12 @@ Future<void> showApartmentActions(
             onTap: () => Navigator.pop(context, 'resident'),
           ),
           ListTile(
+            leading: const Icon(Icons.group_add_rounded),
+            title: Text(context.t('add_existing_person')),
+            subtitle: Text(context.t('add_existing_person_hint')),
+            onTap: () => Navigator.pop(context, 'existing'),
+          ),
+          ListTile(
             leading: const Icon(Icons.space_dashboard_rounded),
             title: Text(context.t('apt_open')),
             onTap: () => Navigator.pop(context, 'open'),
@@ -75,6 +82,8 @@ Future<void> showApartmentActions(
       }
     case 'resident':
       context.push('/apt/${apt.id}/resident/new');
+    case 'existing':
+      await addExistingToApartment(context, me: me, apt: apt);
     case 'open':
       context.push('/apt/${apt.id}');
     case 'settings':

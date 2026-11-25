@@ -25,6 +25,10 @@ class AptData {
     return null;
   }
 
+  /// People who share the apartment's bills: active and living there
+  /// (a "manager only" is left out).
+  List<AppUser> get billable => residents.where((r) => r.active && r.livesHere).toList();
+
   AppUser? get manager =>
       apt.managerId == null ? null : residentById(apt.managerId!);
 

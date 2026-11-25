@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../utils/launch.dart';
 
@@ -73,7 +74,7 @@ class _AmPainter extends CustomPainter {
   bool shouldRepaint(covariant _AmPainter o) => o.bg != bg || o.accent != accent;
 }
 
-/// "Powered by Amer And Mannona Apps". Tap = WhatsApp to the dev team.
+/// "Powered by Amer And Mannona Apps". Tap = the development team page.
 class PoweredBy extends StatelessWidget {
   final bool compact; // mark only (narrow side rail)
   const PoweredBy({super.key, this.compact = false});
@@ -85,7 +86,7 @@ class PoweredBy extends StatelessWidget {
       message: Brand.footer,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: Brand.contact,
+        onTap: () => GoRouter.of(context).push('/developers'),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: compact

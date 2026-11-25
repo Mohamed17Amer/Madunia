@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
+import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/bills_repo.dart';
+import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
-import 'bill_sheet.dart';
-import 'bill_tile.dart';
-import 'statement.dart';
-import '../../core/l10n/labels.dart';
-import '../../core/utils/dates.dart';
 import '../common/user_admin.dart';
 import '../payments/receipts_pages.dart';
+import 'bill_sheet.dart';
+import 'bill_tile.dart';
 import 'pay_sheet.dart';
+import 'statement.dart';
 
 /// One resident's bill. Used by the resident ("my bill") and by the manager.
 class ResidentBillPage extends StatelessWidget {

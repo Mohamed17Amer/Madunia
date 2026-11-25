@@ -7,15 +7,15 @@ import '../../core/l10n/labels.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/models/inquiry.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/attachments.dart';
 import '../../core/widgets/ui.dart';
+import '../inquiries/inquiry_pages.dart';
 import 'bill_tile.dart';
 import 'pay_sheet.dart';
-import '../../core/models/inquiry.dart';
-import '../inquiries/inquiry_pages.dart';
 
 /// Details of one bill line + the actions allowed for the viewer.
 Future<void> showBillSheet(

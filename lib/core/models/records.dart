@@ -192,6 +192,8 @@ class AppNotification {
   final DateTime? createdAt;
   final String? apartmentId;
   final String fromName;
+  /// Files attached to an announcement (AttachmentsRepo owner path).
+  final String? filesPath;
 
   const AppNotification({
     required this.id,
@@ -203,6 +205,7 @@ class AppNotification {
     this.createdAt,
     this.apartmentId,
     this.fromName = '',
+    this.filesPath,
   });
 
   factory AppNotification.fromMap(Map<String, dynamic> m, String id) =>
@@ -216,6 +219,7 @@ class AppNotification {
         createdAt: F.date(m['createdAt']),
         apartmentId: F.strOrNull(m['apartmentId']),
         fromName: F.str(m['fromName']),
+        filesPath: F.strOrNull(m['filesPath']),
       );
 }
 

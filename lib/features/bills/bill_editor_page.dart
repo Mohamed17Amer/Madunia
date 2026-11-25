@@ -100,7 +100,7 @@ class _EditorState extends State<_Editor> {
 
   static String _fmt(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
-  List<AppUser> get _residents => widget.data.residents.where((r) => r.active).toList();
+  List<AppUser> get _residents => widget.data.billable;
 
   @override
   void initState() {

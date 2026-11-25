@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
+import '../../core/services/demo_service.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/brand.dart';
@@ -18,7 +21,6 @@ import '../owner/owner_pages.dart';
 import '../platform/platform_pages.dart';
 import '../resident/resident_home_page.dart';
 import '../settings/more_page.dart';
-import '../../core/services/demo_service.dart';
 
 class _Tab {
   final IconData icon;
@@ -42,6 +44,19 @@ class _HomeShellState extends State<HomeShell> {
   late int _index = widget.initialTab;
   String? _lastUid;
   bool _pinNudgeHidden = false;
+  int _refreshTick = 0;
+
+  /// Changes the tab and writes it in the web address, so a browser refresh
+  /// opens the same tab again.
+  void _selectTab(int i) {
+    setState(() => _index = i);
+    if (kIsWeb) {
+      SystemNavigator.routeInformationUpdated(
+        uri: Uri(path: '/', queryParameters: {'tab': '$i'}),
+        replace: true,
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -156,7 +171,7 @@ class _HomeShellState extends State<HomeShell> {
 
     // Keyed by user + apartment so "switch user" rebuilds every tab cleanly.
     final body = KeyedSubtree(
-      key: ValueKey('${me.id}_${me.apartmentId}_${me.role.key}'),
+      key: ValueKey('${me.id}_${me.apartmentId}_${me.role.key}_$_refreshTick'),
       child: IndexedStack(
         index: _index,
         children: [for (final t in tabs) t.page],
@@ -229,6 +244,12 @@ class _HomeShellState extends State<HomeShell> {
           title: Text(tabs[_index].label == context.t('more') ? context.t('more') : title),
           actions: [
             NotificationBell(onTap: () => context.push('/notifications')),
+            IconButton(
+              tooltip: context.t('refresh'),
+              icon: const Icon(Icons.refresh_rounded),
+              // Reloads the tabs and stays on the same one.
+              onPressed: () => setState(() => _refreshTick++),
+            ),
             const ShotButton(),
             IconButton(
               tooltip: context.t('switch_user'),
@@ -248,7 +269,7 @@ class _HomeShellState extends State<HomeShell> {
                       padding: EdgeInsets.only(top: 24),
                       child: PoweredBy(compact: true),
                     ),
-                    onDestinationSelected: (i) => setState(() => _index = i),
+                    onDestinationSelected: _selectTab,
                     destinations: [
                       for (final t in tabs)
                         NavigationRailDestination(
@@ -267,7 +288,7 @@ class _HomeShellState extends State<HomeShell> {
             ? null
             : NavigationBar(
                 selectedIndex: _index,
-                onDestinationSelected: (i) => setState(() => _index = i),
+                onDestinationSelected: _selectTab,
                 destinations: [
                   for (final t in tabs)
                     NavigationDestination(

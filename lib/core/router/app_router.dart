@@ -7,6 +7,8 @@ import '../../features/auth/auth_pages.dart';
 import '../../features/bills/bill_editor_page.dart';
 import '../../features/bills/bill_sheet.dart';
 import '../../features/bills/resident_bill_page.dart';
+import '../../features/developers/developers_pages.dart';
+import '../../features/inquiries/inquiry_pages.dart';
 import '../../features/ledger/ledger_page.dart';
 import '../../features/maintenance/maintenance_pages.dart';
 import '../../features/manager/activity_page.dart';
@@ -16,6 +18,7 @@ import '../../features/manager/payments_page.dart';
 import '../../features/manager/residents_page.dart';
 import '../../features/notifications/notifications_page.dart';
 import '../../features/owner/owner_pages.dart';
+import '../../features/payments/receipts_pages.dart';
 import '../../features/platform/platform_pages.dart';
 import '../../features/profile/profile_stepper_page.dart';
 import '../../features/recurring/recurring_page.dart';
@@ -25,9 +28,6 @@ import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
-import '../../features/developers/developers_pages.dart';
-import '../../features/inquiries/inquiry_pages.dart';
-import '../../features/payments/receipts_pages.dart';
 
 /// URL-based routes (with ids in the path) so a browser refresh on the web
 /// lands on the same page.
@@ -38,18 +38,38 @@ GoRouter buildRouter(SessionCubit session) {
     redirect: (context, state) {
       final st = session.state.status;
       final loc = state.matchedLocation;
-      if (st == SessionStatus.unknown) return loc == '/splash' ? null : '/splash';
+      // Remember where the user was (browser refresh / deep link) and go back
+      // there after the session is restored or after login.
+      String withFrom(String to) {
+        final from = state.uri.queryParameters['from'] ?? state.uri.toString();
+        final keep = from.startsWith('/') && !from.startsWith('/splash') && !from.startsWith('/login');
+        return keep && from != '/' ? '$to?from=${Uri.encodeComponent(from)}' : to;
+      }
+
+      if (st == SessionStatus.unknown) return loc == '/splash' ? null : withFrom('/splash');
       final loggedIn = st == SessionStatus.loggedIn;
-      final open = loc == '/login' || loc == '/setup' || loc == '/developers';
-      if (!loggedIn) return open ? null : '/login';
-      if (loc == '/login' || loc == '/splash') return '/';
+      final open = loc == '/login' || loc == '/setup' || loc.startsWith('/developers');
+      if (!loggedIn) {
+        if (open) return null;
+        return withFrom('/login');
+      }
+      if (loc == '/login' || loc == '/splash') {
+        final from = state.uri.queryParameters['from'];
+        if (from != null && from.startsWith('/') && !from.startsWith('/login') && !from.startsWith('/splash')) {
+          return from;
+        }
+        return '/';
+      }
       return null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupPage()),
-      GoRoute(path: '/', builder: (_, _) => const HomeShell()),
+      GoRoute(
+        path: '/',
+        builder: (_, s) => HomeShell(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0),
+      ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileStepperPage()),
       GoRoute(path: '/appearance', builder: (_, _) => const AppearancePage()),

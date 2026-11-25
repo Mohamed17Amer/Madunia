@@ -9,12 +9,12 @@ import 'package:madunia/core/models/records.dart';
 import 'package:madunia/core/models/recurring_template.dart';
 import 'package:madunia/core/services/auth_service.dart';
 import 'package:madunia/core/services/ledger_repo.dart';
-import 'package:madunia/features/developers/developers_pages.dart';
 import 'package:madunia/core/utils/arabic.dart';
 import 'package:madunia/core/utils/dates.dart';
 import 'package:madunia/core/utils/launch.dart';
 import 'package:madunia/core/utils/money.dart';
 import 'package:madunia/core/utils/usernames.dart';
+import 'package:madunia/features/developers/developers_pages.dart';
 
 void main() {
   group('Money', () {

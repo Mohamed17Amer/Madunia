@@ -142,7 +142,7 @@ class RecurringService {
         .get();
     final residents = usersSnap.docs
         .map((d) => AppUser.fromMap(d.data(), d.id))
-        .where((u) => u.active)
+        .where((u) => u.active && u.livesHere) // "manager only" doesn't pay
         .toList();
 
     var created = 0;

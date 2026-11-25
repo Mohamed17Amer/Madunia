@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
+import '../../core/models/inquiry.dart';
 import '../../core/models/records.dart';
 import '../../core/services/ledger_repo.dart';
 import '../../core/services/maintenance_repo.dart';
@@ -13,7 +14,6 @@ import '../../core/widgets/attachments.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
-import '../../core/models/inquiry.dart';
 import '../inquiries/inquiry_pages.dart';
 
 const _repo = MaintenanceRepo();

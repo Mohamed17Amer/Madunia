@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/l10n.dart';
+import '../../core/services/attachments_repo.dart';
 import '../../core/services/notifications_repo.dart';
+import '../../core/widgets/attachments.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 
@@ -22,6 +24,7 @@ class _BroadcastState extends State<_Broadcast> {
   final _body = TextEditingController();
   late final Set<String> _to = widget.data.residents.map((r) => r.id).toSet();
   bool _busy = false;
+  final List<PickedFile> _files = [];
 
   @override
   void dispose() {
@@ -65,6 +68,27 @@ class _BroadcastState extends State<_Broadcast> {
                 ),
             ],
           ),
+          const Gap(10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final f in _files)
+                InputChip(
+                  avatar: Icon(f.mime.startsWith('image/') ? Icons.image_rounded : Icons.picture_as_pdf_rounded, size: 18),
+                  label: Text(f.name, overflow: TextOverflow.ellipsis),
+                  onDeleted: () => setState(() => _files.remove(f)),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.attach_file_rounded, size: 18),
+                label: Text(context.t('attach')),
+                onPressed: () async {
+                  final f = await pickPhoto(context);
+                  if (f != null) setState(() => _files.add(f));
+                },
+              ),
+            ],
+          ),
           const Gap(16),
           FilledButton.icon(
             icon: const Icon(Icons.send_rounded),
@@ -75,6 +99,21 @@ class _BroadcastState extends State<_Broadcast> {
                     setState(() => _busy = true);
                     final m = ScaffoldMessenger.of(context);
                     final sent = context.t('sent');
+                    String? filesPath;
+                    if (_files.isNotEmpty) {
+                      filesPath = 'announcements/${d.apt.id}/${DateTime.now().millisecondsSinceEpoch}';
+                      for (final f in _files) {
+                        try {
+                          await const AttachmentsRepo().upload(
+                            ownerPath: filesPath,
+                            bytes: f.bytes,
+                            name: f.name,
+                            mime: f.mime,
+                            by: d.me,
+                          );
+                        } catch (_) {}
+                      }
+                    }
                     await const NotificationsRepo().send(
                       userIds: _to,
                       title: _title.text.trim().isEmpty ? context.t('announce') : _title.text.trim(),
@@ -82,6 +121,7 @@ class _BroadcastState extends State<_Broadcast> {
                       type: 'announcement',
                       apartmentId: d.apt.id,
                       from: d.me,
+                      filesPath: filesPath,
                     );
                     if (!context.mounted) return;
                     Navigator.pop(context);

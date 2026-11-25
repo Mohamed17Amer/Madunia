@@ -148,7 +148,7 @@ class _EditorState extends State<_Editor> {
   late bool _all = e?.applyToAllUsers ?? true;
   late final Set<String> _ids = {...?e?.specificUserIds};
   late final Map<String, TextEditingController> _per = {
-    for (final r in widget.data.residents)
+    for (final r in widget.data.billable)
       r.id: TextEditingController(
         text: (e?.perUserAmounts[r.id] ?? 0) > 0 ? e!.perUserAmounts[r.id]!.toStringAsFixed(0) : '',
       ),
@@ -288,21 +288,21 @@ class _EditorState extends State<_Editor> {
                   ),
                   TextButton(
                     onPressed: () => setState(() {
-                      if (_ids.length == d.residents.length) {
+                      if (_ids.length == d.billable.length) {
                         _ids.clear();
                       } else {
-                        _ids.addAll(d.residents.map((r) => r.id));
+                        _ids.addAll(d.billable.map((r) => r.id));
                       }
                     }),
                     child: Text(context.t(
-                      _ids.length == d.residents.length ? 'unselect_all' : 'select_all',
+                      _ids.length == d.billable.length ? 'unselect_all' : 'select_all',
                     )),
                   ),
                 ],
               ),
             Text(context.t('per_user_hint'), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
             const Gap(6),
-            for (final r in d.residents)
+            for (final r in d.billable)
               Row(
                 children: [
                   if (!_all)

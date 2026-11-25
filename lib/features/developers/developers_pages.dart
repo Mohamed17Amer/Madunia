@@ -13,9 +13,10 @@ import '../../core/services/developers_repo.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/launch.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
-import '../../core/widgets/celebration.dart';
+import '../common/user_picker.dart';
 
 const _repo = DevelopersRepo();
 
@@ -314,7 +315,17 @@ class DevelopersAdminPage extends StatelessWidget {
                         leading: _photo(d, 42),
                         title: Text(d.name),
                         subtitle: Text([d.role, if (!d.visible) context.t('hidden')].where((e) => e.isNotEmpty).join(' · ')),
-                        trailing: const Icon(Icons.drag_handle_rounded),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: context.t('dev_copy'),
+                              icon: const Icon(Icons.copy_all_rounded),
+                              onPressed: () => _showDevEditor(context, d, asCopy: true),
+                            ),
+                            const Icon(Icons.drag_handle_rounded),
+                          ],
+                        ),
                         onTap: () => _showDevEditor(context, d),
                       ),
                     ),
@@ -328,12 +339,14 @@ class DevelopersAdminPage extends StatelessWidget {
   }
 }
 
-Future<void> _showDevEditor(BuildContext context, Developer? edit) =>
-    showAppSheet<void>(context, _DevEditor(edit: edit));
+Future<void> _showDevEditor(BuildContext context, Developer? edit, {bool asCopy = false}) =>
+    showAppSheet<void>(context, _DevEditor(edit: edit, asCopy: asCopy));
 
 class _DevEditor extends StatefulWidget {
   final Developer? edit;
-  const _DevEditor({this.edit});
+  /// Opens [edit]'s data as a NEW member (quick way to add similar people).
+  final bool asCopy;
+  const _DevEditor({this.edit, this.asCopy = false});
 
   @override
   State<_DevEditor> createState() => _DevEditorState();
@@ -341,6 +354,7 @@ class _DevEditor extends StatefulWidget {
 
 class _DevEditorState extends State<_DevEditor> {
   late final Developer? e = widget.edit;
+  bool get _isNew => e == null || widget.asCopy;
   late final _name = TextEditingController(text: e?.name ?? '');
   late final _role = TextEditingController(text: e?.role ?? '');
   late final _bio = TextEditingController(text: e?.bio ?? '');
@@ -388,7 +402,7 @@ class _DevEditorState extends State<_DevEditor> {
     });
     try {
       await _repo.save(Developer(
-        id: e?.id ?? '',
+        id: _isNew ? '' : e!.id,
         name: _name.text,
         role: _role.text,
         bio: _bio.text,
@@ -397,11 +411,11 @@ class _DevEditorState extends State<_DevEditor> {
         email: _email.text,
         links: _links.text.split('\n'),
         photoB64: _photo,
-        order: e?.order ?? 999,
+        order: _isNew ? 999 : e!.order,
         visible: _visible,
       ));
       if (!mounted) return;
-      if (e == null) {
+      if (_isNew) {
         celebrate(context, context.tf('celebrate_new_dev', {'name': _name.text.trim()}), icon: Icons.groups_rounded);
       }
       Navigator.pop(context);
@@ -431,8 +445,31 @@ class _DevEditorState extends State<_DevEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.t(e == null ? 'dev_add' : 'edit'), style: Theme.of(context).textTheme.titleLarge),
-          const Gap(12),
+          Text(
+            context.t(widget.asCopy ? 'dev_copy_title' : (e == null ? 'dev_add' : 'edit')),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const Gap(8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(Icons.person_search_rounded),
+              label: Text(context.t('dev_from_users')),
+              onPressed: () async {
+                final u = await pickExistingUser(context, title: context.t('dev_from_users'));
+                if (u == null) return;
+                setState(() {
+                  _name.text = u.displayName;
+                  if (u.phoneNumber.isNotEmpty) _phone.text = u.phoneNumber;
+                  _wa.text = u.whatsapp.isNotEmpty ? u.whatsapp : u.phoneNumber;
+                  if (u.email.isNotEmpty) _email.text = u.email;
+                  if (u.bio.isNotEmpty && _bio.text.isEmpty) _bio.text = u.bio;
+                  if (u.job.isNotEmpty && _role.text.isEmpty) _role.text = u.job;
+                });
+              },
+            ),
+          ),
+          const Gap(4),
           Row(
             children: [
               _photo == null

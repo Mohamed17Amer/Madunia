@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/records.dart';
 import '../../core/services/notifications_repo.dart';
+import '../../core/session/session_cubit.dart';
 import '../../core/utils/dates.dart';
+import '../../core/widgets/attachments.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'inbox_cubit.dart';
@@ -26,6 +28,7 @@ class NotificationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const repo = NotificationsRepo();
+    final me = context.select((SessionCubit c) => c.state.user);
     final body = BlocBuilder<InboxCubit, InboxState>(
       builder: (context, s) {
         if (s.items.isEmpty) {
@@ -64,7 +67,10 @@ class NotificationsPage extends StatelessWidget {
                           copyText: () => [n.title, if (n.body.isNotEmpty) n.body].join('\n'),
                           child: Card(
                           color: n.read ? null : cs.primaryContainer.withValues(alpha: 0.45),
-                          child: ListTile(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                          ListTile(
                             leading: Icon(iconFor(n.type), color: cs.primary),
                             title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w500 : FontWeight.w800)),
                             subtitle: Text([
@@ -76,6 +82,13 @@ class NotificationsPage extends StatelessWidget {
                             ].join('\n')),
                             isThreeLine: n.body.isNotEmpty,
                             onTap: n.read ? null : () => repo.markRead(n.id),
+                          ),
+                          if (n.filesPath != null && me != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                              child: AttachmentStrip(ownerPath: n.filesPath!, actor: me, canAdd: false),
+                            ),
+                            ],
                           ),
                           ),
                         ),

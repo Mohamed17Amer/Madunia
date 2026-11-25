@@ -10,6 +10,7 @@ import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import '../common/user_admin.dart';
+import '../common/user_picker.dart';
 
 class ResidentsPage extends StatelessWidget {
   final String aptId;
@@ -56,7 +57,7 @@ class _ListState extends State<_List> {
         heroTag: 'add_resident',
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: Text(context.t('add_resident')),
-        onPressed: () => context.push('/apt/${d.apt.id}/resident/new'),
+        onPressed: () => showAddResidentChoice(context, me: d.me, apt: d.apt),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),

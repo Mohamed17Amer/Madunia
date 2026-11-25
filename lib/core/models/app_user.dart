@@ -56,6 +56,10 @@ class AppUser {
   /// Guest trial account (sandbox apartment, removed after 24 hours).
   final bool isDemo;
 
+  /// False = "manager only": runs the apartment but doesn't live there, so
+  /// shared bills / fixed lines / the apartment chat don't include them.
+  final bool livesHere;
+
   const AppUser({
     required this.id,
     required this.uniqueName,
@@ -81,6 +85,7 @@ class AppUser {
     this.hasPin = false,
     this.pinVersion = 0,
     this.isDemo = false,
+    this.livesHere = true,
   });
 
   factory AppUser.fromMap(Map<String, dynamic> m, String id) => AppUser(
@@ -108,6 +113,7 @@ class AppUser {
     hasPin: F.boolean(m['hasPin']),
     pinVersion: F.integer(m['pinVersion']),
     isDemo: F.boolean(m['isDemo']),
+    livesHere: F.boolean(m['livesHere'], true),
   );
 
   /// Name to show in the UI.

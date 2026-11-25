@@ -8,6 +8,7 @@ import '../../core/models/app_user.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/launch.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
@@ -52,6 +53,14 @@ class MorePage extends StatelessWidget {
                         style: const TextStyle(fontSize: 11),
                       ),
                     ],
+                  ),
+                  trailing: IconButton(
+                    tooltip: context.t('copy_username'),
+                    icon: const Icon(Icons.copy_rounded),
+                    onPressed: () async {
+                      await Launch.copy(me.uniqueName);
+                      if (context.mounted) showSnack(context, context.t('copied'));
+                    },
                   ),
                   onTap: () => context.push('/profile'),
                 ),

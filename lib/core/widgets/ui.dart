@@ -471,6 +471,8 @@ Future<bool> confirm(
           child: Text(context.t('cancel')),
         ),
         FilledButton(
+          // focused, so Enter = OK and Escape = cancel
+          autofocus: true,
           style: danger ? FilledButton.styleFrom(backgroundColor: cs.error) : null,
           onPressed: () => Navigator.pop(c, true),
           child: Text(okText ?? context.t('ok')),
@@ -498,6 +500,9 @@ Future<String?> promptText(
         controller: ctrl,
         autofocus: true,
         maxLines: maxLines,
+        textInputAction: maxLines == 1 ? TextInputAction.done : TextInputAction.newline,
+        // Enter = save (single-line); Escape closes the dialog.
+        onSubmitted: maxLines == 1 ? (_) => Navigator.pop(c, ctrl.text.trim()) : null,
         decoration: InputDecoration(labelText: label),
       ),
       actions: [

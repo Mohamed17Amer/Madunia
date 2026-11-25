@@ -8,6 +8,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/services/demo_service.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
@@ -17,9 +18,8 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
-import '../common/user_admin.dart';
 import '../common/apartment_actions.dart';
-import '../../core/services/demo_service.dart';
+import '../common/user_admin.dart';
 
 /// Platform owner console: numbers, migration, all apartments.
 class PlatformHomePage extends StatefulWidget {
@@ -33,6 +33,9 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
   static const _repo = PlatformRepo();
   late Future<PlatformStats> _stats = _repo.stats();
   late final _apts = const PlacesRepo().watchApartments();
+  late final _blds = const PlacesRepo().watchBuildings();
+  /// null = all, '' = without a building, otherwise a building id.
+  String? _bFilter;
   bool _migrating = false;
   bool _exporting = false;
 
@@ -199,11 +202,38 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                 StreamView<List<Apartment>>(
                   stream: _apts,
                   builder: (context, all) {
-                    final list = all.where((a) => !a.isDemo).toList();
-                    final demos = all.length - list.length;
-                    final hasLegacy = list.any((a) => a.id == Refs.legacyApartmentId);
+                    final real = all.where((a) => !a.isDemo).toList();
+                    final demos = all.length - real.length;
+                    final list = _bFilter == null
+                        ? real
+                        : real.where((a) => (a.buildingId ?? '') == _bFilter).toList();
+                    final hasLegacy = real.any((a) => a.id == Refs.legacyApartmentId);
                     return Column(
                       children: [
+                        StreamBuilder<List<Building>>(
+                          stream: _blds,
+                          builder: (context, bs) => SizedBox(
+                            height: 44,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final f in <(String?, String)>[
+                                  (null, context.t('f_all')),
+                                  ('', context.t('no_building')),
+                                  for (final b in bs.data ?? const <Building>[]) (b.id, b.name),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(end: 6),
+                                    child: ChoiceChip(
+                                      label: Text(f.$2),
+                                      selected: _bFilter == f.$1,
+                                      onSelected: (_) => setState(() => _bFilter = f.$1),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                         if (!hasLegacy)
                           Card(
                             child: ListTile(

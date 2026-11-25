@@ -6,16 +6,16 @@ import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/services/biometric_service.dart';
+import '../../core/services/demo_service.dart';
 import '../../core/services/platform_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import 'pin_widgets.dart';
-import '../../core/services/demo_service.dart';
-import '../../core/widgets/celebration.dart';
 
 /// Brand mark drawn in code (no image files needed).
 class BrandMark extends StatelessWidget {
@@ -193,6 +193,7 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                   TextField(
                     controller: _ctrl,
+                    autofocus: accounts.isEmpty,
                     textDirection: TextDirection.ltr,
                     textInputAction: TextInputAction.go,
                     autofillHints: const [AutofillHints.username],

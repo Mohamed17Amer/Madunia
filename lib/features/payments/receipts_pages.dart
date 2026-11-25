@@ -143,7 +143,7 @@ class _CollectState extends State<_Collect> {
   Widget build(BuildContext context) {
     final d = widget.data;
     final cs = Theme.of(context).colorScheme;
-    final people = d.residents.where((r) => r.active).toList()
+    final people = d.residents.where((r) => r.active && (r.livesHere || r.netDue > 0.009)).toList()
       ..sort((a, b) => b.netDue.compareTo(a.netDue));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),

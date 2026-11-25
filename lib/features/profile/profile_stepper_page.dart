@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/apartment.dart';
@@ -14,10 +15,10 @@ import '../../core/session/session_cubit.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/usernames.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_admin.dart';
-import '../../core/widgets/celebration.dart';
 
 /// Full profile in steps. Used for:
 /// - my own profile (userId == null)
@@ -135,6 +136,9 @@ class _FormState extends State<_Form> {
   late UserRole _role = t?.role ?? widget.newRole;
   late bool _active = t?.active ?? true;
   late String? _aptId = t?.apartmentId ?? widget.aptId;
+  late bool _livesHere = t?.livesHere ?? true;
+  late final Set<String> _buildingIds = {...?t?.buildingIds, ...widget.newBuildingIds};
+  late final Stream<List<Building>> _buildings = const PlacesRepo().watchBuildings();
   bool _busy = false;
   String? _error;
 
@@ -226,16 +230,22 @@ class _FormState extends State<_Form> {
           apartmentId: _role == UserRole.buildingOwner || _role == UserRole.platformOwner
               ? null
               : _aptId,
-          buildingIds: widget.newBuildingIds,
+          buildingIds: _role == UserRole.buildingOwner ? _buildingIds.toList() : widget.newBuildingIds,
           roomLabel: _room.text,
         );
-        await _users.update(id, fields);
+        await _users.update(id, {...fields, 'livesHere': _role == UserRole.manager ? _livesHere : true});
+        if (_role == UserRole.buildingOwner) await _assignBuildings(id);
         await const ActivityRepo().log(_aptId, widget.me, 'resident_added', _username.text.trim());
       } else {
         if (_username.text.trim() != t!.uniqueName) fields['uniqueName'] = _username.text;
         if (_adminStep) {
           fields['role'] = _role.key;
           fields['active'] = _active;
+          fields['livesHere'] = _role == UserRole.manager ? _livesHere : true;
+          if (_role == UserRole.buildingOwner && widget.me.isPlatformOwner) {
+            fields['buildingIds'] = _buildingIds.toList();
+            await _assignBuildings(t!.id);
+          }
           if (widget.me.isBuildingOwner) fields['apartmentId'] = _aptId;
         }
         await _users.update(t!.id, fields);
@@ -259,6 +269,13 @@ class _FormState extends State<_Form> {
       setState(() => _error = context.t('err_generic'));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The chosen buildings now belong to this owner.
+  Future<void> _assignBuildings(String ownerId) async {
+    for (final b in _buildingIds) {
+      await Refs.buildingsCol().doc(b).set({'ownerId': ownerId}, SetOptions(merge: true));
     }
   }
 
@@ -412,7 +429,57 @@ class _FormState extends State<_Form> {
             icon: Labels.roleIcon,
             onChanged: (r) => setState(() => _role = r),
           ),
-          if (widget.me.isBuildingOwner && (!widget.isNew || widget.aptId == null))
+          // Building owner: pick the BUILDINGS they own (not an apartment).
+          if (_role == UserRole.buildingOwner && widget.me.isPlatformOwner)
+            StreamBuilder<List<Building>>(
+              stream: _buildings,
+              builder: (context, snap) {
+                final bs = snap.data ?? const <Building>[];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('owner_buildings'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const Gap(6),
+                    if (bs.isEmpty) Text(context.t('no_buildings_yet')),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final b in bs)
+                          FilterChip(
+                            label: Text(b.name),
+                            avatar: Icon(b.isCompound ? Icons.holiday_village_rounded : Icons.apartment_rounded, size: 18),
+                            selected: _buildingIds.contains(b.id),
+                            onSelected: (v) => setState(() => v ? _buildingIds.add(b.id) : _buildingIds.remove(b.id)),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          // Manager: also living in the apartment (shares the bills) or not.
+          if (_role == UserRole.manager)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Gap(6),
+                ChoiceRow<bool>(
+                  values: const [true, false],
+                  selected: _livesHere,
+                  label: (v) => context.t(v ? 'mgr_and_resident' : 'mgr_only'),
+                  icon: (v) => v ? Icons.home_rounded : Icons.manage_accounts_rounded,
+                  onChanged: (v) => setState(() => _livesHere = v),
+                ),
+                const Gap(4),
+                Text(
+                  context.t(_livesHere ? 'mgr_and_resident_hint' : 'mgr_only_hint'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          if (_role != UserRole.buildingOwner && _role != UserRole.platformOwner &&
+              widget.me.isBuildingOwner && (!widget.isNew || widget.aptId == null))
             StreamBuilder<List<Apartment>>(
               stream: _apartments,
               builder: (context, snap) {

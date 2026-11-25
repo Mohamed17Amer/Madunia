@@ -30,6 +30,7 @@ class NotificationsRepo {
     String type = 'system',
     String? apartmentId,
     AppUser? from,
+    String? filesPath,
   }) async {
     final ids = userIds.where((e) => e.isNotEmpty).toSet().toList();
     if (ids.isEmpty) return;
@@ -46,6 +47,7 @@ class NotificationsRepo {
           'read': false,
           'apartmentId': apartmentId,
           'fromName': from?.displayName ?? '',
+          'filesPath': ?filesPath,
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
