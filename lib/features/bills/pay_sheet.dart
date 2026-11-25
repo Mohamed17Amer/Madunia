@@ -69,6 +69,7 @@ class _PaySheetState extends State<_PaySheet> {
       _busy = true;
       _error = null;
     });
+    final allLabel = context.t('pay_all_label');
     try {
       String? attId;
       if (_receipt != null) {
@@ -89,7 +90,7 @@ class _PaySheetState extends State<_PaySheet> {
         reference: _ref.text,
         attachmentId: attId,
         managerId: widget.apt.managerId,
-        allLabel: context.t('pay_all_label'),
+        allLabel: allLabel,
       );
       if (!mounted) return;
       final m = ScaffoldMessenger.of(context);
