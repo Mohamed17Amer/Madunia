@@ -55,5 +55,11 @@
 		<array>
 			<string>mailto</string>
 		</array>
-	</dict>
+		<key>NSMicrophoneUsageDescription</key>
+	<string>مديونية بتستخدم المايك للرسائل الصوتية والأوامر الصوتية.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>مديونية بتحوّل كلامك لأوامر جوه التطبيق.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>مديونية بتحفظ لقطات الشاشة في الصور.</string>
+</dict>
 </plist>

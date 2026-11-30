@@ -22,14 +22,25 @@ class Perms {
       canManageApartment(u, apt) || u.apartmentId == apt.id;
 
   static bool canSeeLedger(AppUser u, Apartment apt) =>
-      canManageApartment(u, apt) ||
+      can(u, apt, AppPerm.ledger) ||
       (u.apartmentId == apt.id && apt.shareLedgerWithResidents);
 
+  /// Manager powers, or one power given to this person in this apartment.
+  static bool can(AppUser u, Apartment apt, String perm) =>
+      canManageApartment(u, apt) || (u.apartmentId == apt.id && u.has(perm));
+
+  /// Deposits ("فلوس التأمين") are for the apartment's manager / owners only.
+  static bool canSeeDeposits(AppUser u, Apartment apt) => canManageApartment(u, apt);
+
   /// Roles [u] is allowed to give to other people.
+  /// Extra powers [u] may hand out (only what they have themselves).
+  static List<String> grantablePerms(AppUser u) =>
+      u.isManager ? AppPerm.all : const [];
+
   static List<UserRole> assignableRoles(AppUser u) => switch (u.role) {
     UserRole.platformOwner => UserRole.values,
-    UserRole.buildingOwner => [UserRole.resident, UserRole.manager],
-    UserRole.manager => [UserRole.resident],
+    UserRole.buildingOwner => [UserRole.resident, UserRole.manager, UserRole.buildingOwner],
+    UserRole.manager => [UserRole.resident, UserRole.manager],
     UserRole.resident => const [],
   };
 }

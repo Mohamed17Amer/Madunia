@@ -21,7 +21,7 @@ class ResidentsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = AptLoader(
       aptId: aptId,
-      requireManage: true,
+      requirePerm: AppPerm.residents,
       builder: (context, d) => _List(data: d),
     );
     if (embedded) return body;
@@ -98,7 +98,7 @@ class _ListState extends State<_List> {
                       if (r.roomLabel.isNotEmpty) r.roomLabel,
                       '${context.t('statement_net')}: ${Money.format(r.netDue > 0 ? r.netDue : 0)}',
                     ].join('\n'),
-                    onEdit: d.canManage ? () => context.push('/apt/${d.apt.id}/resident/${r.id}/edit') : null,
+                    onEdit: d.can(AppPerm.residents) ? () => context.push('/apt/${d.apt.id}/resident/${r.id}/edit') : null,
                     onDelete: canDeleteUser(d.me, r, apt: d.apt)
                         ? () => showDeleteUserFlow(context, me: d.me, target: r)
                         : null,

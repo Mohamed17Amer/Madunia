@@ -47,6 +47,8 @@ class _FormState extends State<_Form> {
   late bool _shareLedger = a.shareLedgerWithResidents;
   late bool _seeEachOther = a.residentsSeeEachOther;
   late bool _autoIncome = a.autoIncomeOnConfirm;
+  late String _stories = a.storiesMode;
+  late bool _chat = a.chatEnabled;
   late final List<String> _rules = [...(a.rules.isEmpty ? Apartment.defaultRules : a.rules)];
   bool _busy = false;
 
@@ -66,6 +68,8 @@ class _FormState extends State<_Form> {
       'address': _address.text.trim(),
       'dueDay': _due,
       'shareLedgerWithResidents': _shareLedger,
+      'storiesMode': _stories,
+      'chatEnabled': _chat,
       'residentsSeeEachOther': _seeEachOther,
       'autoIncomeOnConfirm': _autoIncome,
       'rules': _rules.where((r) => r.trim().isNotEmpty).toList(),
@@ -182,6 +186,21 @@ class _FormState extends State<_Form> {
                 value: _autoIncome,
                 onChanged: (v) => setState(() => _autoIncome = v),
                 title: Text(context.t('auto_income')),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _chat,
+                onChanged: (v) => setState(() => _chat = v),
+                title: Text(context.t('apt_chat_on')),
+                subtitle: Text(context.t('apt_chat_on_hint')),
+              ),
+              Text(context.t('stories_mode'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const Gap(6),
+              ChoiceRow<String>(
+                values: const ['open', 'approval', 'off'],
+                selected: _stories,
+                label: (v) => context.t('stories_$v'),
+                onChanged: (v) => setState(() => _stories = v),
               ),
               SectionTitle(
                 context.t('rules'),

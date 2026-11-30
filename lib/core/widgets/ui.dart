@@ -6,7 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/l10n.dart';
 import '../session/settings_cubit.dart';
 import '../theme/app_theme.dart';
+import '../utils/calc.dart';
 import '../utils/money.dart';
+import 'calculator.dart';
 
 /// Max width for content on tablets / web, so lines don't stretch.
 class Constrained extends StatelessWidget {
@@ -369,6 +371,16 @@ class AmountField extends StatelessWidget {
       labelText: label,
       suffixText: 'ج.م',
       prefixIcon: const Icon(Icons.payments_outlined),
+      suffixIcon: IconButton(
+        tooltip: context.t('calculator'),
+        icon: const Icon(Icons.calculate_outlined),
+        onPressed: () async {
+          final v = await showCalculator(context, initial: controller.text, pick: true);
+          if (v == null) return;
+          controller.text = Calc.show(v);
+          onChanged?.call(controller.text);
+        },
+      ),
     ),
     validator: (v) {
       final n = Money.parse(v);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/l10n.dart';
+import '../media/image_editor.dart';
 import '../models/app_user.dart';
 import '../models/records.dart';
 import '../services/attachments_repo.dart';
@@ -31,7 +32,18 @@ String _mimeFor(String name) {
 }
 
 /// Camera / gallery (compressed on the device) or a file (PDF or image).
-Future<PickedFile?> pickPhoto(BuildContext context) async {
+/// Photos open in the editor first (crop / rotate / flip / light) unless
+/// [edit] is false; closing the editor keeps the original.
+Future<PickedFile?> pickPhoto(BuildContext context, {bool edit = true}) async {
+  final f = await _pickRaw(context);
+  if (f == null || !edit || !f.mime.startsWith('image/') || !context.mounted) return f;
+  final out = await editImage(context, f.bytes);
+  if (out == null) return f;
+  final base = f.name.contains('.') ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
+  return PickedFile(out, '$base.jpg', 'image/jpeg');
+}
+
+Future<PickedFile?> _pickRaw(BuildContext context) async {
   final from = await showAppSheet<_PickFrom>(
     context,
     Padding(

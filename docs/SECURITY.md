@@ -31,3 +31,12 @@
 - نخلي الـ PIN إجباري للمدير وصاحب العمارة ومالك المنصة.
 - قواعد حسب الدور: نربط كل مستخدم Firebase بمستند المستخدم (`authUid`)، ونكتب قواعد إن الساكن يقرا ويكتب بياناته بس، والمدير شقته بس، وصاحب العمارة عماراته بس. وتغيير الـ PIN ومسحه يبقى للي فوقه بس.
 - App Check، علشان ما يتعملش طلب غير من التطبيق الحقيقي.
+
+
+## v3 additions
+- National ID numbers + card photos (`users.nationalId`, `attachments` under `ids/<uid>`) and chats
+  (`chats`, `chats/*/messages`) are personal data. With stage-1 rules any app session can read them.
+  Publish stage-2 rules (per-user / per-apartment checks, ideally through a Cloud Function that maps
+  Firebase Auth uid → user) before collecting real ID cards.
+- Camera face login keeps the face embedding and the PIN only in the phone's secure storage
+  (Keychain / Keystore). Nothing biometric is uploaded.

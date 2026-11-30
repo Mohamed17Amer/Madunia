@@ -18,6 +18,9 @@ class AptData {
   final bool canManage;
   const AptData(this.apt, this.residents, this.me, this.canManage);
 
+  /// Manager powers or one given power (see AppPerm).
+  bool can(String perm) => canManage || (me.apartmentId == apt.id && me.has(perm));
+
   AppUser? residentById(String id) {
     for (final r in residents) {
       if (r.id == id) return r;
@@ -41,11 +44,14 @@ class AptLoader extends StatefulWidget {
   final String aptId;
   final Widget Function(BuildContext, AptData) builder;
   final bool requireManage;
+  /// Like [requireManage], but someone given this power may enter too.
+  final String? requirePerm;
   const AptLoader({
     super.key,
     required this.aptId,
     required this.builder,
     this.requireManage = false,
+    this.requirePerm,
   });
 
   @override
@@ -101,7 +107,8 @@ class _AptLoaderState extends State<AptLoader> {
       return EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'));
     }
     final manage = Perms.canManageApartment(me, apt);
-    if (widget.requireManage && !manage) {
+    final allowed = manage || (widget.requirePerm != null && Perms.can(me, apt, widget.requirePerm!));
+    if ((widget.requireManage || widget.requirePerm != null) && !allowed) {
       return EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'));
     }
     return StreamView<List<AppUser>>(

@@ -3,11 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/assistant/assistant_page.dart';
 import '../../features/auth/auth_pages.dart';
 import '../../features/bills/bill_editor_page.dart';
 import '../../features/bills/bill_sheet.dart';
 import '../../features/bills/resident_bill_page.dart';
+import '../../features/chat/chat_pages.dart';
+import '../../features/deposits/deposits_page.dart';
 import '../../features/developers/developers_pages.dart';
+import '../../features/guide/guide_page.dart';
+import '../../features/importer/import_page.dart';
 import '../../features/inquiries/inquiry_pages.dart';
 import '../../features/ledger/ledger_page.dart';
 import '../../features/maintenance/maintenance_pages.dart';
@@ -23,11 +28,14 @@ import '../../features/platform/platform_pages.dart';
 import '../../features/profile/profile_stepper_page.dart';
 import '../../features/recurring/recurring_page.dart';
 import '../../features/resident/rules_page.dart';
+import '../../features/search/search_page.dart';
 import '../../features/settings/more_page.dart';
 import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
+import '../../features/verify/id_pages.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
+import '../widgets/calculator.dart';
 
 /// URL-based routes (with ids in the path) so a browser refresh on the web
 /// lands on the same page.
@@ -76,6 +84,14 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/security', builder: (_, _) => const SecurityPage()),
       GoRoute(path: '/developers', builder: (_, _) => const DevelopersPage()),
       GoRoute(path: '/developers/manage', builder: (_, _) => const DevelopersAdminPage()),
+      // v3
+      GoRoute(path: '/chats', builder: (_, _) => const ChatsPage()),
+      GoRoute(path: '/chat/:cid', builder: (_, s) => ChatRoomPage(chatId: s.pathParameters['cid']!)),
+      GoRoute(path: '/search', builder: (_, s) => SearchPage(initial: s.uri.queryParameters['q'] ?? '')),
+      GoRoute(path: '/assistant', builder: (_, s) => AssistantPage(voice: s.uri.queryParameters['voice'] == '1')),
+      GoRoute(path: '/guide', builder: (_, _) => const GuidePage()),
+      GoRoute(path: '/calculator', builder: (_, _) => const CalculatorPage()),
+      GoRoute(path: '/id-card', builder: (_, _) => const IdCardPage()),
       GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
       GoRoute(
         path: '/building/:bid',
@@ -196,6 +212,21 @@ GoRouter buildRouter(SessionCubit session) {
           GoRoute(
             path: 'rules',
             builder: (_, s) => RulesPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'deposits',
+            builder: (_, s) => DepositsPage(aptId: s.pathParameters['aptId']!),
+          ),
+          GoRoute(
+            path: 'import',
+            builder: (_, s) => ImportPage(
+              aptId: s.pathParameters['aptId']!,
+              kind: ImportKind.values.where((k) => k.name == s.uri.queryParameters['kind']).firstOrNull,
+            ),
+          ),
+          GoRoute(
+            path: 'ids',
+            builder: (_, s) => IdReviewPage(aptId: s.pathParameters['aptId']!),
           ),
         ],
       ),

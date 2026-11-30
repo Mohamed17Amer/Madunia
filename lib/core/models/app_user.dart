@@ -21,6 +21,20 @@ extension UserRoleX on UserRole {
   };
 }
 
+/// Extra powers that can be given to anyone on top of their role.
+class AppPerm {
+  AppPerm._();
+  static const bills = 'bills'; // add / edit bill lines and fixed monthly lines
+  static const receipts = 'receipts'; // collect money, confirm payments
+  static const ledger = 'ledger'; // apartment income / expenses
+  static const maintenance = 'maintenance'; // handle maintenance requests
+  static const announce = 'announce'; // announcements to residents
+  static const residents = 'residents'; // add / edit residents
+  static const ids = 'ids'; // review ID cards
+  static const stories = 'stories'; // approve stories
+  static const all = [bills, receipts, ledger, maintenance, announce, residents, ids, stories];
+}
+
 /// A document in `users`. v1 fields (uniqueName, phoneNumber, totals) are kept
 /// exactly; every v2 field is optional so old documents still parse.
 class AppUser {
@@ -60,6 +74,22 @@ class AppUser {
   /// shared bills / fixed lines / the apartment chat don't include them.
   final bool livesHere;
 
+  /// Flexible roles: a custom title ("أمين الصندوق") and extra powers given
+  /// on top of the role, see [AppPerm].
+  final String roleTitle;
+  final List<String> extraPerms;
+
+  /// National ID (v3). Required for people added from v3 on, within
+  /// [idGraceDays] days of joining; the manager confirms it.
+  final bool idRequired;
+  final String nationalId;
+  final String? idFrontId; // attachment id
+  final String? idBackId;
+  final String idStatus; // none | pending | verified | rejected
+  final String idNote;
+
+  static const idGraceDays = 10;
+
   const AppUser({
     required this.id,
     required this.uniqueName,
@@ -86,6 +116,14 @@ class AppUser {
     this.pinVersion = 0,
     this.isDemo = false,
     this.livesHere = true,
+    this.roleTitle = '',
+    this.extraPerms = const [],
+    this.idRequired = false,
+    this.nationalId = '',
+    this.idFrontId,
+    this.idBackId,
+    this.idStatus = 'none',
+    this.idNote = '',
   });
 
   factory AppUser.fromMap(Map<String, dynamic> m, String id) => AppUser(
@@ -114,7 +152,28 @@ class AppUser {
     pinVersion: F.integer(m['pinVersion']),
     isDemo: F.boolean(m['isDemo']),
     livesHere: F.boolean(m['livesHere'], true),
+    roleTitle: F.str(m['roleTitle']),
+    extraPerms: F.strList(m['extraPerms']),
+    idRequired: F.boolean(m['idRequired']),
+    nationalId: F.str(m['nationalId']),
+    idFrontId: F.strOrNull(m['idFrontId']),
+    idBackId: F.strOrNull(m['idBackId']),
+    idStatus: F.str(m['idStatus'], 'none'),
+    idNote: F.str(m['idNote']),
   );
+
+  bool has(String perm) => extraPerms.contains(perm);
+
+  /// ID still missing (or rejected) for someone who must upload it.
+  bool get idMissing => idRequired && !isDemo && (idStatus == 'none' || idStatus == 'rejected');
+
+  /// Days left to upload the ID (negative = late).
+  int get idDaysLeft {
+    final start = createdAt ?? DateTime.now();
+    return start.add(const Duration(days: idGraceDays)).difference(DateTime.now()).inDays;
+  }
+
+  bool get idOverdue => idMissing && idDaysLeft < 0;
 
   /// Name to show in the UI.
   String get displayName => fullName.trim().isNotEmpty ? fullName : uniqueName;

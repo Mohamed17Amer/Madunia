@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/io/table_export.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/bills_repo.dart';
+import '../../core/utils/arabic.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
@@ -41,7 +43,7 @@ class ResidentBillPage extends StatelessWidget {
         if (r == null) {
           return EmptyState(icon: Icons.person_off_rounded, title: context.t('not_found'));
         }
-        if (!d.canManage && d.me.id != r.id) {
+        if (!d.can(AppPerm.bills) && !d.can(AppPerm.receipts) && d.me.id != r.id) {
           return EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'));
         }
         return _BillView(data: d, resident: r, embedded: embedded);
@@ -69,6 +71,44 @@ class _BillViewState extends State<_BillView> {
   bool _showCredit = false;
   BillFilter _filter = BillFilter.all;
   BillCategory? _cat;
+  // Professional search inside the bill items.
+  String _q = '';
+  String _sort = 'new'; // new | old | high | low | due
+  bool _advanced = false;
+  double? _min;
+  double? _max;
+  DateTimeRange? _range;
+
+  List<BillItem> _search(List<BillItem> list) {
+    final q = Arabic.normalize(_q);
+    final out = list.where((i) {
+      if (q.isNotEmpty) {
+        final hay = Arabic.normalize('${i.recordName} ${i.note} ${Labels.category(context, i.category)} ${i.recordMoneyValue} ${i.month ?? ''} ${i.createdByName}');
+        if (!q.split(' ').where((w) => w.isNotEmpty).every(hay.contains)) return false;
+      }
+      if (_min != null && i.recordMoneyValue < _min!) return false;
+      if (_max != null && i.recordMoneyValue > _max!) return false;
+      if (_range != null) {
+        final d = i.dueDate ?? i.createdAt;
+        if (d == null || d.isBefore(_range!.start) || d.isAfter(_range!.end.add(const Duration(days: 1)))) return false;
+      }
+      return true;
+    }).toList();
+    int byDate(BillItem a, BillItem b) => a.sortDate.compareTo(b.sortDate);
+    switch (_sort) {
+      case 'old':
+        out.sort(byDate);
+      case 'new':
+        out.sort((a, b) => byDate(b, a));
+      case 'high':
+        out.sort((a, b) => b.recordMoneyValue.compareTo(a.recordMoneyValue));
+      case 'low':
+        out.sort((a, b) => a.recordMoneyValue.compareTo(b.recordMoneyValue));
+      case 'due':
+        out.sort((a, b) => (a.dueDate ?? DateTime(2100)).compareTo(b.dueDate ?? DateTime(2100)));
+    }
+    return out;
+  }
 
   @override
   void initState() {
@@ -115,7 +155,7 @@ class _BillViewState extends State<_BillView> {
     final d = widget.data;
     final r = widget.resident;
     return Scaffold(
-      floatingActionButton: d.canManage
+      floatingActionButton: d.can(AppPerm.bills)
           ? FloatingActionButton.extended(
               heroTag: 'add_${r.id}',
               icon: const Icon(Icons.add_rounded),
@@ -129,7 +169,7 @@ class _BillViewState extends State<_BillView> {
         stream: _showCredit ? _credit : _debit,
         builder: (context, snap) {
           final all = snap.data ?? const <BillItem>[];
-          final list = applyBillFilter(all, _filter, _cat);
+          final list = _search(applyBillFilter(all, _filter, _cat));
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
@@ -140,7 +180,7 @@ class _BillViewState extends State<_BillView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _SummaryCard(resident: r),
-                        if (r.netDue > 0.009 && (d.canManage && r.id != d.me.id || r.id == d.me.id)) ...[
+                        if (r.netDue > 0.009 && (d.can(AppPerm.receipts) && r.id != d.me.id || r.id == d.me.id)) ...[
                           const Gap(10),
                           FilledButton.icon(
                             icon: Icon(r.id == d.me.id ? Icons.payments_rounded : Icons.add_card_rounded),
@@ -230,6 +270,102 @@ class _BillViewState extends State<_BillView> {
                           onCategory: (c) => setState(() => _cat = c),
                         ),
                         const Gap(6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  hintText: context.t('bill_search_hint'),
+                                ),
+                                onChanged: (v) => setState(() => _q = v),
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              tooltip: context.t('sort'),
+                              icon: const Icon(Icons.sort_rounded),
+                              initialValue: _sort,
+                              onSelected: (v) => setState(() => _sort = v),
+                              itemBuilder: (_) => [
+                                for (final k in const ['new', 'old', 'high', 'low', 'due'])
+                                  PopupMenuItem(value: k, child: Text(context.t('sort_$k'))),
+                              ],
+                            ),
+                            IconButton(
+                              tooltip: context.t('advanced_search'),
+                              icon: Icon(_advanced ? Icons.filter_alt_off_rounded : Icons.tune_rounded),
+                              onPressed: () => setState(() {
+                                _advanced = !_advanced;
+                                if (!_advanced) {
+                                  _min = null;
+                                  _max = null;
+                                  _range = null;
+                                }
+                              }),
+                            ),
+                            IconButton(
+                              tooltip: context.t('export'),
+                              icon: const Icon(Icons.ios_share_rounded),
+                              onPressed: () => showExportSheet(
+                                context,
+                                buildStatementTable(
+                                  context,
+                                  resident: r,
+                                  apartmentName: d.apt.name,
+                                  debit: _showCredit ? const [] : list,
+                                  credit: _showCredit ? list : const [],
+                                ),
+                                fileBase: 'bills_${r.uniqueName}',
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_advanced) ...[
+                          const Gap(6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(isDense: true, labelText: context.t('amount_from')),
+                                  onChanged: (v) => setState(() => _min = Money.parse(v)),
+                                ),
+                              ),
+                              const Gap(8),
+                              Expanded(
+                                child: TextField(
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(isDense: true, labelText: context.t('amount_to')),
+                                  onChanged: (v) => setState(() => _max = Money.parse(v)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Gap(6),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.date_range_rounded),
+                            label: Text(_range == null
+                                ? context.t('any_date')
+                                : '${Dates.day(_range!.start)} → ${Dates.day(_range!.end)}'),
+                            onPressed: () async {
+                              final now = DateTime.now();
+                              final x = await showDateRangePicker(
+                                context: context,
+                                firstDate: DateTime(now.year - 5),
+                                lastDate: DateTime(now.year + 2),
+                                initialDateRange: _range,
+                              );
+                              setState(() => _range = x);
+                            },
+                          ),
+                        ],
+                        if (_q.isNotEmpty || _advanced)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(context.tf('results_n', {'n': list.length}), style: const TextStyle(fontSize: 12)),
+                          ),
+                        const Gap(6),
                       ],
                     ),
                   ),
@@ -268,7 +404,7 @@ class _BillViewState extends State<_BillView> {
                             if (it.note.isNotEmpty) it.note,
                             '${r.displayName} · ${d.apt.name}',
                           ].join('\n'),
-                          onEdit: d.canManage
+                          onEdit: d.can(AppPerm.bills)
                               ? () => context.push(
                                     '/apt/${d.apt.id}/bill/edit',
                                     extra: BillEditArgs(item: it, credit: _showCredit),
@@ -283,11 +419,11 @@ class _BillViewState extends State<_BillView> {
                             item: it,
                             me: d.me,
                             apt: d.apt,
-                            canManage: d.canManage,
+                            canManage: d.can(AppPerm.bills),
                             credit: _showCredit,
                             residentName: r.displayName,
                           ),
-                          onColorTap: (d.canManage || d.me.id == r.id)
+                          onColorTap: (d.can(AppPerm.bills) || d.me.id == r.id)
                               ? () async {
                                   final c = await pickItemColor(context, current: it.colorValue);
                                   if (c == null) return;

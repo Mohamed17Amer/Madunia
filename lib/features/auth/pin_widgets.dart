@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/face/face_service.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/ui.dart';
+import 'face_capture_page.dart';
 
 /// Asks for a PIN (4-8 digits). With [confirmNew] it asks twice.
 Future<String?> askPin(
@@ -116,6 +118,7 @@ Future<LoginResult> attemptWithPin(
   const bio = BiometricService();
   var r = await attempt(null);
   var triedFace = false;
+  var triedCam = false;
   while (r.needsPin) {
     if (!context.mounted) return r;
     final uid = r.userId;
@@ -130,6 +133,15 @@ Future<LoginResult> attemptWithPin(
           await bio.disable(uid);
           r = LoginResult.fail('need_pin', userId: uid);
         }
+        continue;
+      }
+    }
+    // Camera face login (CS Gawda style), if set up on this phone.
+    if (!triedCam && uid != null && await const FaceService().isEnrolled(uid)) {
+      triedCam = true;
+      final saved = await const FaceService().savedPin(uid);
+      if (saved != null && context.mounted && await verifyFace(context, uid)) {
+        r = await attempt(saved);
         continue;
       }
     }

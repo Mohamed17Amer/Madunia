@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/inquiry.dart';
 import '../../core/models/records.dart';
 import '../../core/services/ledger_repo.dart';
@@ -104,7 +105,7 @@ class _ListState extends State<_List> {
                           if (m.cost > 0) '${context.t('repair_cost')}: ${Money.format(m.cost)}',
                           '${m.createdByName} · ${Dates.day(m.createdAt)}',
                         ].join('\n'),
-                        onEdit: d.canManage || m.createdById == d.me.id
+                        onEdit: d.can(AppPerm.maintenance) || m.createdById == d.me.id
                             ? () => showMaintenanceEditor(context, d, edit: m)
                             : null,
                         child: Padding(
@@ -378,7 +379,7 @@ class _Detail extends StatelessWidget {
                 Text('${context.t('repair_cost')}: ${Money.format(req.cost)}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
-              if (!data.canManage)
+              if (!data.can(AppPerm.maintenance))
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: OutlinedButton.icon(
@@ -400,10 +401,10 @@ class _Detail extends StatelessWidget {
                 ownerPath: doc.path,
                 ownerDoc: doc,
                 actor: data.me,
-                canAdd: mine || data.canManage,
-                canDelete: data.canManage,
+                canAdd: mine || data.can(AppPerm.maintenance),
+                canDelete: data.can(AppPerm.maintenance),
               ),
-              if (data.canManage) ...[
+              if (data.can(AppPerm.maintenance)) ...[
                 SectionTitle(context.t('change_status')),
                 Wrap(
                   spacing: 8,
@@ -444,7 +445,7 @@ class _Detail extends StatelessWidget {
                   subtitle: Text('${u.byName} · ${Dates.dayTime(u.at)}'),
                 ),
               const Gap(16),
-              if (mine || data.canManage)
+              if (mine || data.can(AppPerm.maintenance))
                 Row(
                   children: [
                     Expanded(

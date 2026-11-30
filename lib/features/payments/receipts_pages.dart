@@ -297,7 +297,7 @@ class _Receipts extends StatefulWidget {
 class _ReceiptsState extends State<_Receipts> {
   late final _stream = _repo.watch(
     widget.data.apt.id,
-    userId: widget.data.canManage ? null : widget.data.me.id,
+    userId: widget.data.can(AppPerm.receipts) ? null : widget.data.me.id,
   );
   DateTime? _month = DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -306,7 +306,7 @@ class _ReceiptsState extends State<_Receipts> {
     final d = widget.data;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      floatingActionButton: d.canManage
+      floatingActionButton: d.can(AppPerm.receipts)
           ? FloatingActionButton.extended(
               heroTag: 'collect',
               icon: const Icon(Icons.add_card_rounded),
@@ -450,7 +450,7 @@ class ReceiptPage extends StatelessWidget {
           if (!snap.hasData && snap.connectionState == ConnectionState.waiting) return const LoadingView();
           final r = snap.data;
           if (r == null) return EmptyState(icon: Icons.search_off_rounded, title: context.t('not_found'));
-          if (!d.canManage && r.userId != d.me.id) {
+          if (!d.can(AppPerm.receipts) && r.userId != d.me.id) {
             return EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'));
           }
           return _Voucher(data: d, r: r);
@@ -601,7 +601,7 @@ class _Voucher extends StatelessWidget {
                         final phone = resident == null
                             ? ''
                             : (resident.whatsapp.isNotEmpty ? resident.whatsapp : resident.phoneNumber);
-                        if (data.canManage && phone.isNotEmpty) {
+                        if (data.can(AppPerm.receipts) && phone.isNotEmpty) {
                           Launch.whatsapp(phone, text);
                         } else {
                           Launch.whatsappShare(text);
@@ -611,7 +611,7 @@ class _Voucher extends StatelessWidget {
                   ),
                 ],
               ),
-              if (data.canManage && !r.voided) ...[
+              if (data.can(AppPerm.receipts) && !r.voided) ...[
                 const Gap(8),
                 TextButton.icon(
                   style: TextButton.styleFrom(foregroundColor: cs.error),

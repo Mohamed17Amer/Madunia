@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/models/recurring_template.dart';
 import '../../core/services/recurring_service.dart';
@@ -21,7 +22,7 @@ class RecurringPage extends StatelessWidget {
     appBar: AppBar(title: Text(context.t('recurring')), actions: const [ShotButton()]),
     body: AptLoader(
       aptId: aptId,
-      requireManage: true,
+      requirePerm: AppPerm.bills,
       builder: (context, d) => _List(data: d),
     ),
   );

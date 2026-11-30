@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/face/face_service.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../auth/face_capture_page.dart';
 import '../auth/pin_widgets.dart';
 
 /// Turn the PIN on / change it / remove it for the signed-in account.
@@ -24,6 +26,8 @@ class _SecurityPageState extends State<SecurityPage> {
   bool _bioAvailable = false;
   bool _bioHasFace = false;
   bool _bioOn = false;
+  bool _camOn = false;
+  static const _face = FaceService();
 
   @override
   void initState() {
@@ -36,11 +40,13 @@ class _SecurityPageState extends State<SecurityPage> {
     final available = await _bio.isAvailable();
     final face = available && await _bio.hasFace();
     final on = me != null && await _bio.isEnabledFor(me.id);
+    final cam = me != null && await _face.isEnrolled(me.id);
     if (mounted) {
       setState(() {
         _bioAvailable = available;
         _bioHasFace = face;
         _bioOn = on;
+        _camOn = cam;
       });
     }
   }
@@ -69,6 +75,37 @@ class _SecurityPageState extends State<SecurityPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Camera face login (CS Gawda style): 5 shots to enrol.
+  Future<void> _toggleCam(bool on) async {
+    final me = context.read<SessionCubit>().state.user!;
+    if (!on) {
+      await _face.disable(me.id);
+      if (mounted) {
+        setState(() => _camOn = false);
+        showSnack(context, context.t('face_cam_off'));
+      }
+      return;
+    }
+    String? pin;
+    if (me.hasPin) {
+      pin = await askPin(context, title: context.t('pin_current'));
+      if (pin == null || !mounted) return;
+      try {
+        await _auth.signInWithPin(me, pin);
+      } on PinError catch (e) {
+        if (mounted) showSnack(context, context.t(e.key), error: true);
+        return;
+      }
+    }
+    if (!mounted) return;
+    final emb = await captureFace(context, shots: 5);
+    if (emb == null || !mounted) return;
+    await _face.enroll(me.id, emb, pin: pin);
+    if (!mounted) return;
+    setState(() => _camOn = true);
+    showSnack(context, context.t('face_cam_on'));
   }
 
   Future<void> _run(Future<void> Function() job, String okKey) async {
@@ -101,6 +138,7 @@ class _SecurityPageState extends State<SecurityPage> {
     await _run(() async {
       await _auth.changePin(me, old, pin);
       await _bio.updatePinIfEnabled(me.id, pin);
+      await _face.updatePinIfEnrolled(me.id, pin);
     }, 'pin_changed_done');
   }
 
@@ -198,6 +236,18 @@ class _SecurityPageState extends State<SecurityPage> {
                           onChanged: (_bioAvailable && me.hasPin && !_busy) ? _toggleBio : null,
                         ),
                       ),
+                      if (_face.supported) ...[
+                        const Gap(8),
+                        Card(
+                          child: SwitchListTile(
+                            secondary: const Icon(Icons.face_retouching_natural_rounded),
+                            title: Text(context.t('face_cam_enroll')),
+                            subtitle: Text(context.t('face_cam_enroll_hint')),
+                            value: _camOn,
+                            onChanged: _busy ? null : _toggleCam,
+                          ),
+                        ),
+                      ],
                       const Gap(20),
                       SectionTitle(context.t('pin_how')),
                       Text(context.t('pin_how_body')),

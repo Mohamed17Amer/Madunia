@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/records.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/dates.dart';
@@ -29,7 +30,7 @@ class PaymentsPage extends StatelessWidget {
       ),
       body: AptLoader(
         aptId: aptId,
-        requireManage: true,
+        requirePerm: AppPerm.receipts,
         builder: (context, d) => TabBarView(
           children: [
             _Claims(data: d, pending: true),

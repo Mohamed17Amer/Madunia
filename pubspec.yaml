@@ -2,7 +2,7 @@ name: madunia
 description: "Madunia - apartment accounts, bills, rent and maintenance (Flutter + Firebase)."
 publish_to: 'none'
 
-version: 2.0.0+20
+version: 3.0.0+30
 
 environment:
   sdk: ^3.12.0   # Flutter 3.44+ (cloud_firestore 7 / go_router 18 need Dart 3.12)
@@ -30,6 +30,19 @@ dependencies:
   local_auth: ^3.0.2      # face / fingerprint login
   flutter_secure_storage: ^11.2.0  # keeps the PIN for face login (Keychain / Keystore)
 
+  # v3: face login like CS Gawda (ML Kit finds the face, MobileFaceNet makes the embedding)
+  camera: ^0.11.0
+  google_mlkit_face_detection: ^0.13.1
+  tflite_flutter: ^0.11.0
+  image: ^4.2.0            # photo editor + face crops
+  archive: any             # xlsx / docx read & write (version follows `image`)
+  pdf: ^3.11.1             # PDF export (Arabic, Cairo font)
+  syncfusion_flutter_pdf: any  # reading text out of PDFs for import
+  record: ^6.0.0           # voice messages in chat
+  audioplayers: ^6.4.0     # playing voice messages
+  speech_to_text: ^7.0.0   # voice commands
+  gal: ^2.3.0              # screenshots straight into the gallery
+
   # Formatting (version is pinned by flutter_localizations)
   intl: any
 
@@ -45,6 +58,9 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/models/
+    - assets/fonts/Cairo-Regular.ttf
+    - assets/fonts/Cairo-Bold.ttf
 
   fonts:
     - family: Cairo

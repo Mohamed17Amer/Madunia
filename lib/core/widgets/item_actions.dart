@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../io/file_io.dart';
 import '../l10n/l10n.dart';
 import '../utils/launch.dart';
 import 'ui.dart';
@@ -25,43 +25,30 @@ Future<void> captureAndOffer(BuildContext context, GlobalKey key, String name) a
     final stamp = DateTime.now();
     final file = '${name}_${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
         '${stamp.day.toString().padLeft(2, '0')}_${stamp.hour}${stamp.minute}.png';
-    await showAppSheet<void>(
-      context,
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.t('screenshot'),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const Gap(12),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.memory(bytes, fit: BoxFit.contain),
+    // Saved straight away (gallery on phones, download on web); the preview
+    // is one tap away in the snack bar.
+    final where = await FileIO.saveImage(file, bytes);
+    if (!context.mounted) return;
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(
+      SnackBar(
+        content: Text(context.t(where == 'gallery' ? 'shot_saved_gallery' : (where == 'file' ? 'shot_saved_file' : 'err_generic'))),
+        action: SnackBarAction(
+          label: context.t('view'),
+          onPressed: () {
+            if (!context.mounted) return;
+            showAppSheet<void>(
+              context,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(bytes, fit: BoxFit.contain)),
+                ),
               ),
-            ),
-            const Gap(14),
-            FilledButton.icon(
-              icon: const Icon(Icons.download_rounded),
-              label: Text(context.t('save_image')),
-              onPressed: () async {
-                try {
-                  final out = await FilePicker.saveFile(fileName: file, bytes: bytes);
-                  if (out != null && context.mounted) {
-                    Navigator.pop(context);
-                    showSnack(context, context.t('file_saved'));
-                  }
-                } catch (_) {
-                  if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
-                }
-              },
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

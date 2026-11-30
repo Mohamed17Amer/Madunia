@@ -14,6 +14,10 @@ class Developer {
   final String? photoB64; // small JPEG, base64
   final int order;
   final bool visible;
+  /// Work split: which team the member is in (Frontend, Backend, Design...)
+  /// and what they are responsible for.
+  final String team;
+  final List<String> tasks;
 
   const Developer({
     required this.id,
@@ -27,6 +31,8 @@ class Developer {
     this.photoB64,
     this.order = 0,
     this.visible = true,
+    this.team = '',
+    this.tasks = const [],
   });
 
   factory Developer.fromMap(Map<String, dynamic> m, String id) => Developer(
@@ -41,6 +47,8 @@ class Developer {
     photoB64: F.strOrNull(m['photo']),
     order: F.integer(m['order']),
     visible: F.boolean(m['visible'], true),
+    team: F.str(m['team']),
+    tasks: F.strList(m['tasks']),
   );
 
   Map<String, dynamic> toMap() => {
@@ -54,5 +62,7 @@ class Developer {
     'photo': photoB64,
     'order': order,
     'visible': visible,
+    'team': team.trim(),
+    'tasks': tasks.map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
   };
 }

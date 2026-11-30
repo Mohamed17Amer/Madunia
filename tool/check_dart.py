@@ -88,6 +88,9 @@ for p in files:
         decls.setdefault(m.group(1), []).append(p.relative_to(root))
 
 for name, where in decls.items():
+    # conditional-import pairs (x_io.dart / x_stub.dart) declare the same type on purpose
+    if len(where) == 2 and {str(w).rsplit('_', 1)[-1] for w in where} == {'io.dart', 'stub.dart'}:
+        continue
     if len(where) > 1:
         problems.append(f'duplicate public type {name}: {", ".join(map(str, where))}')
 

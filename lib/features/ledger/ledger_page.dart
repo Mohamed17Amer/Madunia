@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/models/records.dart';
 import '../../core/services/ledger_repo.dart';
@@ -97,7 +98,7 @@ class _LedgerState extends State<_Ledger> {
     final d = widget.data;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      floatingActionButton: d.canManage
+      floatingActionButton: d.can(AppPerm.ledger)
           ? FloatingActionButton.extended(
               heroTag: 'add_ledger',
               icon: const Icon(Icons.add_rounded),
@@ -217,7 +218,7 @@ class _LedgerState extends State<_Ledger> {
                             if (e.note.isNotEmpty) e.note,
                             d.apt.name,
                           ].join('\n'),
-                          onEdit: d.canManage ? () => showLedgerEditor(context, d, edit: e) : null,
+                          onEdit: d.can(AppPerm.ledger) ? () => showLedgerEditor(context, d, edit: e) : null,
                           child: Card(
                           child: ListTile(
                             leading: CircleAvatar(
@@ -372,7 +373,7 @@ class _EditorState extends State<_Editor> {
   Widget build(BuildContext context) {
     final d = widget.data;
     final cs = Theme.of(context).colorScheme;
-    final readOnly = !d.canManage;
+    final readOnly = !d.can(AppPerm.ledger);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Form(
@@ -451,8 +452,8 @@ class _EditorState extends State<_Editor> {
                 ownerPath: Refs.ledgerCol(d.apt.id).doc(e!.id).path,
                 ownerDoc: Refs.ledgerCol(d.apt.id).doc(e!.id),
                 actor: d.me,
-                canAdd: d.canManage,
-                canDelete: d.canManage,
+                canAdd: d.can(AppPerm.ledger),
+                canDelete: d.can(AppPerm.ledger),
               ),
             ] else
               Padding(

@@ -29,6 +29,11 @@ class Refs {
   static const platform = 'platform';
   static const inquiries = 'inquiries';
   static const developers = 'developers';
+  // v3
+  static const deposits = 'deposits';
+  static const chats = 'chats';
+  static const messages = 'messages';
+  static const stories = 'stories';
 
   /// Apartment id given to v1 users that had no apartment.
   static const legacyApartmentId = 'legacy';
@@ -61,6 +66,13 @@ class Refs {
       apartment(aptId).collection(activity);
   static CollectionReference<Map<String, dynamic>> inquiriesCol(String aptId) =>
       apartment(aptId).collection(inquiries);
+  static CollectionReference<Map<String, dynamic>> depositsCol(String aptId) =>
+      apartment(aptId).collection(deposits);
+  static CollectionReference<Map<String, dynamic>> chatsCol() => db.collection(chats);
+  static DocumentReference<Map<String, dynamic>> chat(String id) => chatsCol().doc(id);
+  static CollectionReference<Map<String, dynamic>> messagesCol(String chatId) =>
+      chat(chatId).collection(messages);
+  static CollectionReference<Map<String, dynamic>> storiesCol() => db.collection(stories);
   static CollectionReference<Map<String, dynamic>> developersCol() =>
       db.collection(developers);
   static CollectionReference<Map<String, dynamic>> notificationsCol() =>

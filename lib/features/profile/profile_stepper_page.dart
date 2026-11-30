@@ -17,6 +17,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/usernames.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
+import '../../core/widgets/net_status.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_admin.dart';
 
@@ -137,6 +138,8 @@ class _FormState extends State<_Form> {
   late bool _active = t?.active ?? true;
   late String? _aptId = t?.apartmentId ?? widget.aptId;
   late bool _livesHere = t?.livesHere ?? true;
+  late final _roleTitle = TextEditingController(text: t?.roleTitle ?? '');
+  late final Set<String> _perms = {...?t?.extraPerms};
   late final Set<String> _buildingIds = {...?t?.buildingIds, ...widget.newBuildingIds};
   late final Stream<List<Building>> _buildings = const PlacesRepo().watchBuildings();
   bool _busy = false;
@@ -197,6 +200,8 @@ class _FormState extends State<_Form> {
       });
       return;
     }
+    if (widget.isNew && !await Net.confirmIfOffline(context)) return;
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -233,7 +238,12 @@ class _FormState extends State<_Form> {
           buildingIds: _role == UserRole.buildingOwner ? _buildingIds.toList() : widget.newBuildingIds,
           roomLabel: _room.text,
         );
-        await _users.update(id, {...fields, 'livesHere': _role == UserRole.manager ? _livesHere : true});
+        await _users.update(id, {
+          ...fields,
+          'livesHere': _role == UserRole.manager ? _livesHere : true,
+          if (_adminStep) 'roleTitle': _roleTitle.text.trim(),
+          if (_adminStep) 'extraPerms': _role == UserRole.resident ? _perms.toList() : <String>[],
+        });
         if (_role == UserRole.buildingOwner) await _assignBuildings(id);
         await const ActivityRepo().log(_aptId, widget.me, 'resident_added', _username.text.trim());
       } else {
@@ -242,6 +252,8 @@ class _FormState extends State<_Form> {
           fields['role'] = _role.key;
           fields['active'] = _active;
           fields['livesHere'] = _role == UserRole.manager ? _livesHere : true;
+          fields['roleTitle'] = _roleTitle.text.trim();
+          fields['extraPerms'] = _role == UserRole.resident ? _perms.toList() : <String>[];
           if (_role == UserRole.buildingOwner && widget.me.isPlatformOwner) {
             fields['buildingIds'] = _buildingIds.toList();
             await _assignBuildings(t!.id);
@@ -258,8 +270,13 @@ class _FormState extends State<_Form> {
       }
       final m = ScaffoldMessenger.of(context);
       final text = context.t('saved');
+      final pendingText = context.t('net_pending');
       Navigator.of(context).pop();
       m.showSnackBar(SnackBar(content: Text(text)));
+      // Weak network: say so instead of looking "done" while it is only local.
+      if (!await Net.synced()) {
+        m.showSnackBar(SnackBar(content: Text(pendingText), duration: const Duration(seconds: 8)));
+      }
     } on UsernameTaken {
       setState(() {
         _step = 0;
@@ -458,6 +475,33 @@ class _FormState extends State<_Form> {
                 );
               },
             ),
+          // Flexible roles: a custom title + extra powers on top of the role.
+          TextField(
+            controller: _roleTitle,
+            decoration: InputDecoration(
+              labelText: context.t('role_title'),
+              hintText: context.t('role_title_hint'),
+              prefixIcon: const Icon(Icons.workspace_premium_rounded),
+            ),
+          ),
+          if (_role == UserRole.resident && Perms.grantablePerms(widget.me).isNotEmpty) ...[
+            const Gap(8),
+            Text(context.t('extra_perms'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(context.t('extra_perms_hint'), style: const TextStyle(fontSize: 12)),
+            const Gap(6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in Perms.grantablePerms(widget.me))
+                  FilterChip(
+                    label: Text(context.t('perm_$p')),
+                    selected: _perms.contains(p),
+                    onSelected: (v) => setState(() => v ? _perms.add(p) : _perms.remove(p)),
+                  ),
+              ],
+            ),
+          ],
           // Manager: also living in the apartment (shares the bills) or not.
           if (_role == UserRole.manager)
             Column(

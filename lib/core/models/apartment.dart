@@ -52,6 +52,10 @@ class Apartment {
   final bool autoIncomeOnConfirm;
   final DateTime? createdAt;
   final bool isDemo;
+  /// Stories: 'open' (post directly), 'approval' (manager approves), 'off'.
+  final String storiesMode;
+  /// Apartment group chat on/off.
+  final bool chatEnabled;
 
   const Apartment({
     required this.id,
@@ -68,6 +72,8 @@ class Apartment {
     this.autoIncomeOnConfirm = true,
     this.createdAt,
     this.isDemo = false,
+    this.storiesMode = 'open',
+    this.chatEnabled = true,
   });
 
   factory Apartment.fromMap(Map<String, dynamic> m, String id) => Apartment(
@@ -85,6 +91,8 @@ class Apartment {
     autoIncomeOnConfirm: F.boolean(m['autoIncomeOnConfirm'], true),
     createdAt: F.date(m['createdAt']),
     isDemo: F.boolean(m['isDemo']),
+    storiesMode: F.str(m['storiesMode'], 'open'),
+    chatEnabled: F.boolean(m['chatEnabled'], true),
   );
 
   /// Placeholder used when a v1 user has no apartment document yet.

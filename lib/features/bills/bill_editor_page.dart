@@ -45,7 +45,7 @@ class BillEditorPage extends StatelessWidget {
       ),
       body: AptLoader(
         aptId: aptId,
-        requireManage: true,
+        requirePerm: AppPerm.bills,
         builder: (context, d) => _Editor(
           data: d,
           presetUserId: presetUserId,
@@ -94,6 +94,9 @@ class _EditorState extends State<_Editor> {
   final Map<String, TextEditingController> _custom = {};
   late bool _asExpense = widget.startSplit;
   bool _notify = true;
+  /// Split: everyone pays a whole number; the leftover fractions go to the
+  /// apartment's expenses (ledger).
+  bool _roundWhole = true;
   bool _busy = false;
   bool _prefilled = false;
   String? _error;
@@ -131,11 +134,25 @@ class _EditorState extends State<_Editor> {
       case _Mode.each:
         return {for (final id in ids) id: total};
       case _Mode.split:
+        if (ids.isEmpty) return const {};
+        if (_roundWhole && !widget.credit) {
+          final each = (total / ids.length).floorToDouble();
+          return {for (final id in ids) id: each};
+        }
         final parts = Money.split(total, ids.length);
         return {for (var i = 0; i < ids.length; i++) ids[i]: parts[i]};
       case _Mode.custom:
         return {for (final id in ids) id: Money.parse(_ctrlFor(id).text) ?? 0};
     }
+  }
+
+  /// What is left after the whole-number split (paid by the apartment).
+  double get _remainder {
+    if (_mode != _Mode.split || !_roundWhole || widget.credit) return 0;
+    final total = Money.parse(_amount.text) ?? 0;
+    final shared = _amounts().values.fold(0.0, (a, b) => a + b);
+    final r = total - shared;
+    return r > 0.009 ? double.parse(r.toStringAsFixed(2)) : 0;
   }
 
   Future<void> _save() async {
@@ -146,6 +163,8 @@ class _EditorState extends State<_Editor> {
     });
     final me = widget.data.me;
     const repo = BillsRepo();
+    final restTitle = '${context.t('split_rest_title')} — ${_name.text.trim()}';
+    final restNote = context.tf('split_rest_note', {'total': _amount.text, 'n': _targets.length});
     try {
       if (widget.edit != null) {
         await repo.update(
@@ -186,6 +205,17 @@ class _EditorState extends State<_Editor> {
             month: Dates.ym(_due ?? DateTime.now()),
           ),
         );
+        final rest = _remainder;
+        if (rest > 0) {
+          await const LedgerRepo().add(widget.data.apt.id, me, {
+            'type': 'expense',
+            'title': restTitle,
+            'amount': rest,
+            'category': 'rounding',
+            'date': Timestamp.now(),
+            'note': restNote,
+          });
+        }
         if (_asExpense) {
           final total = amounts.values.fold(0.0, (a, b) => a + b);
           await const LedgerRepo().add(widget.data.apt.id, me, {
@@ -323,6 +353,17 @@ class _EditorState extends State<_Editor> {
                       label: (m) => context.t('mode_${m.name}'),
                       onChanged: (m) => setState(() => _mode = m),
                     ),
+                  if (_mode == _Mode.split && !widget.credit) ...[
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _roundWhole,
+                      onChanged: (v) => setState(() => _roundWhole = v),
+                      title: Text(context.t('split_whole')),
+                      subtitle: Text(_remainder > 0
+                          ? context.tf('split_rest_hint', {'rest': Money.format(_remainder)})
+                          : context.t('split_whole_hint')),
+                    ),
+                  ],
                   const Gap(8),
                   if (_residents.isEmpty)
                     EmptyState(icon: Icons.group_off_rounded, title: context.t('no_residents')),

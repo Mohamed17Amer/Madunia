@@ -11,8 +11,10 @@ import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
+import '../../core/widgets/net_status.dart';
 import '../../core/widgets/ui.dart';
 import '../bills/resident_bill_page.dart';
+import '../chat/chat_pages.dart';
 import '../maintenance/maintenance_pages.dart';
 import '../manager/dashboard_page.dart';
 import '../manager/residents_page.dart';
@@ -21,13 +23,20 @@ import '../owner/owner_pages.dart';
 import '../platform/platform_pages.dart';
 import '../resident/resident_home_page.dart';
 import '../settings/more_page.dart';
+import '../verify/id_pages.dart';
 
 class _Tab {
   final IconData icon;
   final IconData selectedIcon;
   final String label;
   final Widget page;
-  const _Tab(this.icon, this.selectedIcon, this.label, this.page);
+  final bool chatBadge;
+  const _Tab(this.icon, this.selectedIcon, this.label, this.page, {this.chatBadge = false});
+
+  Widget iconWidget(bool selected) {
+    final i = Icon(selected ? selectedIcon : icon);
+    return chatBadge ? ChatUnreadBadge(child: i) : i;
+  }
 }
 
 /// Main screen. Tabs depend on the role:
@@ -111,6 +120,7 @@ class _HomeShellState extends State<HomeShell> {
 
   List<_Tab> _tabs(BuildContext context, AppUser me, String? aptId) {
     final more = _Tab(Icons.menu_rounded, Icons.menu_open_rounded, context.t('more'), const MorePage());
+    final chats = _Tab(Icons.forum_outlined, Icons.forum_rounded, context.t('chats'), const ChatsPage(embedded: true), chatBadge: true);
     final noApt = EmptyState(
       icon: Icons.home_work_outlined,
       title: context.t('no_apartment'),
@@ -121,17 +131,19 @@ class _HomeShellState extends State<HomeShell> {
         return [
           _Tab(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, context.t('platform'), const PlatformHomePage()),
           _Tab(Icons.apartment_outlined, Icons.apartment_rounded, context.t('buildings'), const BuildingsPage(embedded: true)),
+          chats,
           _Tab(Icons.notifications_outlined, Icons.notifications_rounded, context.t('notifications'), const NotificationsPage(embedded: true)),
           more,
         ];
       case UserRole.buildingOwner:
         return [
           _Tab(Icons.apartment_outlined, Icons.apartment_rounded, context.t('buildings'), const BuildingsPage(embedded: true)),
+          chats,
           _Tab(Icons.notifications_outlined, Icons.notifications_rounded, context.t('notifications'), const NotificationsPage(embedded: true)),
           more,
         ];
       case UserRole.manager:
-        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), more];
+        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), chats, more];
         return [
           _Tab(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, context.t('dashboard'),
               DashboardPage(aptId: aptId, embedded: true)),
@@ -139,12 +151,11 @@ class _HomeShellState extends State<HomeShell> {
               ResidentsPage(aptId: aptId, embedded: true)),
           _Tab(Icons.receipt_long_outlined, Icons.receipt_long_rounded, context.t('my_bill'),
               ResidentBillPage(aptId: aptId, userId: me.id, embedded: true)),
-          _Tab(Icons.build_outlined, Icons.build_rounded, context.t('maintenance'),
-              MaintenanceListPage(aptId: aptId, embedded: true)),
+          chats,
           more,
         ];
       case UserRole.resident:
-        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), more];
+        if (aptId == null) return [_Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'), noApt), chats, more];
         return [
           _Tab(Icons.home_outlined, Icons.home_rounded, context.t('home'),
               ResidentHomePage(aptId: aptId, onOpenBill: () => setState(() => _index = 1))),
@@ -152,6 +163,7 @@ class _HomeShellState extends State<HomeShell> {
               ResidentBillPage(aptId: aptId, userId: me.id, embedded: true)),
           _Tab(Icons.build_outlined, Icons.build_rounded, context.t('maintenance'),
               MaintenanceListPage(aptId: aptId, embedded: true)),
+          chats,
           more,
         ];
     }
@@ -177,6 +189,12 @@ class _HomeShellState extends State<HomeShell> {
         children: [for (final t in tabs) t.page],
       ),
     );
+
+    // National ID: banner while the 10 days run, the app pauses after that.
+    final Widget body1 = me.idOverdue ? IdGate(user: me) : body;
+    final idBar = me.idMissing && !me.idOverdue
+        ? IdStatusCard(user: me, onTap: () => context.push('/id-card'))
+        : null;
 
     // Managers and owners hold everyone's money data: nudge them to lock it.
     final nudge = me.isManager && !me.hasPin && !_pinNudgeHidden && !me.isDemo;
@@ -230,19 +248,34 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               ),
-              Expanded(child: body),
+              Expanded(child: body1),
             ],
           )
-        : body;
-    final content = demoBar == null
-        ? content0
-        : Column(children: [demoBar, Expanded(child: content0)]);
+        : body1;
+    final content = Column(
+      children: [
+        const OfflineBanner(),
+        ?demoBar,
+        ?idBar,
+        Expanded(child: content0),
+      ],
+    );
 
     return FreshNotificationListener(
       child: Scaffold(
         appBar: AppBar(
           title: Text(tabs[_index].label == context.t('more') ? context.t('more') : title),
           actions: [
+            IconButton(
+              tooltip: context.t('search'),
+              icon: const Icon(Icons.search_rounded),
+              onPressed: () => context.push('/search'),
+            ),
+            IconButton(
+              tooltip: context.t('assistant'),
+              icon: const Icon(Icons.smart_toy_outlined),
+              onPressed: () => context.push('/assistant'),
+            ),
             NotificationBell(onTap: () => context.push('/notifications')),
             IconButton(
               tooltip: context.t('refresh'),
@@ -273,8 +306,8 @@ class _HomeShellState extends State<HomeShell> {
                     destinations: [
                       for (final t in tabs)
                         NavigationRailDestination(
-                          icon: Icon(t.icon),
-                          selectedIcon: Icon(t.selectedIcon),
+                          icon: t.iconWidget(false),
+                          selectedIcon: t.iconWidget(true),
                           label: Text(t.label),
                         ),
                     ],
@@ -292,8 +325,8 @@ class _HomeShellState extends State<HomeShell> {
                 destinations: [
                   for (final t in tabs)
                     NavigationDestination(
-                      icon: Icon(t.icon),
-                      selectedIcon: Icon(t.selectedIcon),
+                      icon: t.iconWidget(false),
+                      selectedIcon: t.iconWidget(true),
                       label: t.label,
                     ),
                 ],

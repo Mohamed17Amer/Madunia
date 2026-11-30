@@ -78,6 +78,31 @@ class MorePage extends StatelessWidget {
                 ],
                 if (me.isBuildingOwner)
                   _Item(Icons.apartment_rounded, context.t('buildings'), () => context.push('/buildings')),
+                _Item(Icons.credit_card_rounded, context.t('id_title'), () => context.push('/id-card')),
+              ]),
+              // Manager tools (v3) and powers given to a resident.
+              if (apt != null && (me.isManager || me.extraPerms.isNotEmpty)) ...[
+                const Gap(12),
+                _Group(children: [
+                  if (me.isManager) _Item(Icons.savings_rounded, context.t('deposits'), () => context.push('/apt/${apt.id}/deposits')),
+                  if (me.isManager || me.has(AppPerm.ids))
+                    _Item(Icons.verified_user_rounded, context.t('id_review'), () => context.push('/apt/${apt.id}/ids')),
+                  if (me.isManager) _Item(Icons.upload_file_rounded, context.t('import_title'), () => context.push('/apt/${apt.id}/import')),
+                  if (!me.isManager && me.has(AppPerm.ledger)) _Item(Icons.account_balance_rounded, context.t('perm_ledger'), () => context.push('/apt/${apt.id}/ledger')),
+                  if (!me.isManager && me.has(AppPerm.residents)) _Item(Icons.group_rounded, context.t('perm_residents'), () => context.push('/apt/${apt.id}/residents')),
+                  if (!me.isManager && me.has(AppPerm.receipts)) _Item(Icons.fact_check_rounded, context.t('perm_receipts'), () => context.push('/apt/${apt.id}/payments')),
+                  if (!me.isManager && me.has(AppPerm.bills)) _Item(Icons.event_repeat_rounded, context.t('perm_bills'), () => context.push('/apt/${apt.id}/recurring')),
+                  if (!me.isManager && me.has(AppPerm.maintenance)) _Item(Icons.build_rounded, context.t('perm_maintenance'), () => context.push('/apt/${apt.id}/maintenance')),
+                ]),
+              ],
+              const Gap(12),
+              _Group(children: [
+                _Item(Icons.search_rounded, context.t('search'), () => context.push('/search')),
+                _Item(Icons.forum_rounded, context.t('chats'), () => context.push('/chats')),
+                _Item(Icons.smart_toy_rounded, context.t('assistant'), () => context.push('/assistant')),
+                _Item(Icons.mic_rounded, context.t('voice_command'), () => context.push('/assistant?voice=1')),
+                _Item(Icons.calculate_rounded, context.t('calculator'), () => context.push('/calculator')),
+                _Item(Icons.menu_book_rounded, context.t('guide'), () => context.push('/guide')),
               ]),
               const Gap(12),
               _Group(children: [
@@ -107,7 +132,7 @@ class MorePage extends StatelessWidget {
               const Center(child: PoweredBy()),
               Center(
                 child: Text(
-                  'Madunia 2.0 · ${Brand.phone}',
+                  'Madunia 3.0 · ${Brand.phone}',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),

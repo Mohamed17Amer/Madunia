@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/io/table_export.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
@@ -67,6 +68,50 @@ String buildStatementText(
   return lines.join('\n');
 }
 
+/// The same statement as a table for PDF / Excel / Word / CSV / text.
+ExportTable buildStatementTable(
+  BuildContext context, {
+  required AppUser resident,
+  required String apartmentName,
+  required List<BillItem> debit,
+  required List<BillItem> credit,
+}) {
+  final all = [...debit]..sort((a, b) => a.sortDate.compareTo(b.sortDate));
+  final owed = debit.where((e) => e.remaining > 0.009).fold<double>(0, (s, e) => s + e.remaining);
+  final cr = credit.where((e) => !e.isPaid && !e.isCancelled).fold<double>(0, (s, e) => s + (e.recordMoneyValue - e.paidAmount));
+  return ExportTable(
+    title: '${context.t('statement')} — ${resident.displayName} — $apartmentName',
+    headers: [
+      context.t('imp_date'),
+      context.t('category'),
+      context.t('imp_item'),
+      context.t('amount'),
+      context.t('paid_part'),
+      context.t('remaining'),
+      context.t('status'),
+    ],
+    rows: [
+      for (final e in all)
+        [
+          Dates.day(e.dueDate ?? e.createdAt),
+          Labels.category(context, e.category),
+          e.recordName,
+          Money.format(e.recordMoneyValue, withCurrency: false),
+          Money.format(e.paidAmount, withCurrency: false),
+          Money.format(e.remaining, withCurrency: false),
+          context.t(e.isPaid ? 'f_paid' : (e.isCancelled ? 'cancelled' : 'f_due')),
+        ],
+      for (final e in credit.where((e) => !e.isCancelled))
+        [Dates.day(e.createdAt), context.t('credits'), e.recordName, Money.format(e.recordMoneyValue, withCurrency: false), Money.format(e.paidAmount, withCurrency: false), '', ''],
+    ],
+    footer: [
+      '${context.t('owed_total')}: ${Money.format(owed)}',
+      '${context.t('credits')}: ${Money.format(cr)}',
+      '${context.t('statement_net')}: ${Money.format(owed - cr > 0 ? owed - cr : 0)}',
+    ],
+  );
+}
+
 /// Loads the resident's lines and shows the statement with copy / WhatsApp.
 Future<void> showStatementSheet(
   BuildContext context, {
@@ -116,6 +161,16 @@ Future<void> showStatementSheet(
             ),
           ),
           const Gap(14),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.ios_share_rounded),
+            label: Text(context.t('export_file')),
+            onPressed: () => showExportSheet(
+              context,
+              buildStatementTable(context, resident: resident, apartmentName: apartmentName, debit: debit, credit: credit),
+              fileBase: 'statement_${resident.uniqueName}',
+            ),
+          ),
+          const Gap(8),
           Row(
             children: [
               Expanded(

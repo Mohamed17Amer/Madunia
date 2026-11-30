@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/face/face_service.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import 'face_capture_page.dart';
 import 'pin_widgets.dart';
 
 /// Brand mark drawn in code (no image files needed).
@@ -129,6 +131,27 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
+  /// Camera face check, then sign in (with the PIN saved on this phone).
+  Future<void> _faceLogin(String uid, String username) async {
+    final cubit = context.read<SessionCubit>();
+    if (!await verifyFace(context, uid) || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final pin = await const FaceService().savedPin(uid);
+    final r = await cubit.login(username, pin: pin);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!r.ok) {
+        // PIN changed elsewhere: fall back to the normal flow.
+        _error = r.needsPin ? null : context.t(r.errorKey ?? 'err_generic');
+      }
+    });
+    if (r.needsPin) await _go(username);
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = context.select((SessionCubit c) => c.state.accounts);
@@ -170,6 +193,16 @@ class _LoginPageState extends State<LoginPage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              FutureBuilder<bool>(
+                                future: const FaceService().isEnrolled(a.userId),
+                                builder: (context, f) => f.data == true
+                                    ? IconButton(
+                                        tooltip: context.t('face_login_btn'),
+                                        icon: Icon(Icons.face_retouching_natural_rounded, color: cs.primary),
+                                        onPressed: _busy ? null : () => _faceLogin(a.userId, a.username),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
                               FutureBuilder<bool>(
                                 future: const BiometricService().isEnabledFor(a.userId),
                                 builder: (context, f) => f.data == true

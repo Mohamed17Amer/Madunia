@@ -102,16 +102,25 @@ class _DevelopersPageState extends State<DevelopersPage> {
                           const Gap(4),
                           Text(context.t('dev_tap_hint'), textAlign: TextAlign.center),
                           const Gap(16),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              if (list.isEmpty)
-                                const _FlipCard(dev: Developer(id: '', name: Brand.name, role: 'Flutter + Firebase', whatsapp: Brand.phone)),
-                              for (final d in list) _FlipCard(dev: d),
-                            ],
-                          ),
+                          if (list.isEmpty)
+                            const _FlipCard(dev: Developer(id: '', name: Brand.name, role: 'Flutter + Firebase', whatsapp: Brand.phone)),
+                          // One block per team (work split).
+                          for (final team in {for (final d in list) d.team}) ...[
+                            if (team.isNotEmpty || list.any((d) => d.team.isNotEmpty))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                                child: Text(
+                                  team.isEmpty ? context.t('dev_team_general') : team,
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.center,
+                              children: [for (final d in list.where((d) => d.team == team)) _FlipCard(dev: d)],
+                            ),
+                          ],
                           const Gap(20),
                           const PoweredBy(),
                         ],
@@ -250,6 +259,18 @@ class _Back extends StatelessWidget {
             if (dev.email.isNotEmpty)
               btn(Icons.email_rounded, dev.email, () => Launch.email(dev.email)),
             for (final l in links) btn(l.icon, l.label, () => Launch.url(l.url)),
+            if (dev.tasks.isNotEmpty) ...[
+              const Gap(6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(context.t('dev_tasks'), style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w700)),
+              ),
+              for (final t in dev.tasks)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  child: Text('• $t', style: TextStyle(color: cs.onPrimary, fontSize: 12.5)),
+                ),
+            ],
           ],
         ),
       ),
@@ -271,7 +292,20 @@ class DevelopersAdminPage extends StatelessWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('dev_manage')), actions: const [ShotButton()]),
+      appBar: AppBar(
+        title: Text(context.t('dev_manage')),
+        actions: [
+          StreamBuilder<List<Developer>>(
+            stream: _repo.watch(includeHidden: true),
+            builder: (context, s) => IconButton(
+              tooltip: context.t('dev_work_split'),
+              icon: const Icon(Icons.account_tree_rounded),
+              onPressed: () => _showWorkSplit(context, s.data ?? const []),
+            ),
+          ),
+          const ShotButton(),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add_dev',
         icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -314,7 +348,12 @@ class DevelopersAdminPage extends StatelessWidget {
                       child: ListTile(
                         leading: _photo(d, 42),
                         title: Text(d.name),
-                        subtitle: Text([d.role, if (!d.visible) context.t('hidden')].where((e) => e.isNotEmpty).join(' · ')),
+                        subtitle: Text([
+                          d.role,
+                          if (d.team.isNotEmpty) '🏷 ${d.team}',
+                          if (d.tasks.isNotEmpty) context.tf('dev_tasks_n', {'n': d.tasks.length}),
+                          if (!d.visible) context.t('hidden'),
+                        ].where((e) => e.isNotEmpty).join(' · ')),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -342,6 +381,38 @@ class DevelopersAdminPage extends StatelessWidget {
 Future<void> _showDevEditor(BuildContext context, Developer? edit, {bool asCopy = false}) =>
     showAppSheet<void>(context, _DevEditor(edit: edit, asCopy: asCopy));
 
+/// Quick "who does what" sheet: every member with their team and tasks,
+/// editable inline.
+Future<void> _showWorkSplit(BuildContext context, List<Developer> list) => showAppSheet<void>(
+  context,
+  Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(context.t('dev_work_split'), style: Theme.of(context).textTheme.titleLarge),
+        Text(context.t('dev_work_split_hint'), style: const TextStyle(fontSize: 12)),
+        const Gap(8),
+        for (final team in {for (final d in list) d.team}) ...[
+          SectionTitle(team.isEmpty ? context.t('dev_team_general') : team),
+          for (final d in list.where((x) => x.team == team))
+            ListTile(
+              dense: true,
+              title: Text(d.name),
+              subtitle: Text(d.tasks.isEmpty ? context.t('dev_no_tasks') : d.tasks.join('، ')),
+              trailing: const Icon(Icons.edit_rounded, size: 18),
+              onTap: () {
+                Navigator.pop(context);
+                _showDevEditor(context, d);
+              },
+            ),
+        ],
+      ],
+    ),
+  ),
+);
+
 class _DevEditor extends StatefulWidget {
   final Developer? edit;
   /// Opens [edit]'s data as a NEW member (quick way to add similar people).
@@ -362,6 +433,8 @@ class _DevEditorState extends State<_DevEditor> {
   late final _phone = TextEditingController(text: e?.phone ?? '');
   late final _email = TextEditingController(text: e?.email ?? '');
   late final _links = TextEditingController(text: (e?.links ?? const []).join('\n'));
+  late final _team = TextEditingController(text: e?.team ?? '');
+  late final _tasks = TextEditingController(text: (e?.tasks ?? const []).join('\n'));
   late String? _photo = e?.photoB64;
   late bool _visible = e?.visible ?? true;
   bool _busy = false;
@@ -369,7 +442,7 @@ class _DevEditorState extends State<_DevEditor> {
 
   @override
   void dispose() {
-    for (final c in [_name, _role, _bio, _wa, _phone, _email, _links]) {
+    for (final c in [_name, _role, _bio, _wa, _phone, _email, _links, _team, _tasks]) {
       c.dispose();
     }
     super.dispose();
@@ -413,6 +486,8 @@ class _DevEditorState extends State<_DevEditor> {
         photoB64: _photo,
         order: _isNew ? 999 : e!.order,
         visible: _visible,
+        team: _team.text,
+        tasks: _tasks.text.split('\n'),
       ));
       if (!mounted) return;
       if (_isNew) {
@@ -492,6 +567,8 @@ class _DevEditorState extends State<_DevEditor> {
           const Gap(12),
           _f(_name, context.t('full_name')),
           _f(_role, context.t('dev_role')),
+          _f(_team, context.t('dev_team_field'), hint: context.t('dev_team_field_hint')),
+          _f(_tasks, context.t('dev_tasks'), lines: 2, hint: context.t('dev_tasks_hint')),
           _f(_bio, context.t('bio'), lines: 2),
           _f(_wa, context.t('whatsapp'), ltr: true, hint: context.t('dev_wa_hint')),
           _f(_phone, context.t('phone'), ltr: true),
