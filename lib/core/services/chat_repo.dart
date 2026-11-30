@@ -42,7 +42,7 @@ class ChatRepo {
       ..sort();
     final ref = Refs.chat(aptChatId(aptId));
     final snap = await ref.get();
-    final old = snap.exists ? F.strList(snap.data()!['members'])..sort() : <String>[];
+    final old = snap.exists ? (F.strList(snap.data()!['members'])..sort()) : <String>[];
     if (snap.exists && old.join(',') == members.join(',') && F.str(snap.data()!['name']) == aptName) return;
     await ref.set({
       'type': 'apt',

@@ -113,7 +113,7 @@ class _SearchPageState extends State<SearchPage> {
     final manage = myApt != null && Perms.canManageApartment(me, myApt);
 
     for (final u in chatContacts(me, users, apts)) {
-      final route = (manage && u.apartmentId == myApt?.id) || me.isPlatformOwner
+      final route = (manage && myApt != null && u.apartmentId == myApt.id) || me.isPlatformOwner
           ? (u.apartmentId == null ? '/account/${u.id}' : '/apt/${u.apartmentId}/resident/${u.id}')
           : 'dm:${u.id}';
       hits.add(_Hit('person', Icons.person_rounded, u.displayName, '@${u.uniqueName} · ${roleL(u.role)}${u.roomLabel.isEmpty ? '' : ' · ${u.roomLabel}'}',

@@ -84,10 +84,12 @@ class _AssistantPageState extends State<AssistantPage> {
     if (!mounted) return;
     setState(() => _listening = true);
     await _speech.listen(
-      localeId: context.isAr ? 'ar_EG' : 'en_US',
-      listenFor: const Duration(seconds: 12),
-      pauseFor: const Duration(seconds: 3),
-      listenOptions: SpeechListenOptions(partialResults: true),
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        localeId: context.isAr ? 'ar_EG' : 'en_US',
+        listenFor: const Duration(seconds: 12),
+        pauseFor: const Duration(seconds: 3),
+      ),
       onResult: (r) {
         setState(() => _ctrl.text = r.recognizedWords);
         if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {

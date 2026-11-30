@@ -8,7 +8,7 @@ import '../../core/widgets/ui.dart';
 
 /// Live camera screen (same flow as CS Gawda): two random liveness
 /// challenges, then a few frontal shots averaged into one embedding.
-/// Pops with the embedding (List<double>) or null.
+/// Pops with the embedding (`List<double>`) or null.
 class FaceCapturePage extends StatefulWidget {
   final CameraDescription frontCamera;
   final int shots;

@@ -99,6 +99,7 @@ class _BroadcastState extends State<_Broadcast> {
                     setState(() => _busy = true);
                     final m = ScaffoldMessenger.of(context);
                     final sent = context.t('sent');
+                    final defaultTitle = context.t('announce');
                     String? filesPath;
                     if (_files.isNotEmpty) {
                       filesPath = 'announcements/${d.apt.id}/${DateTime.now().millisecondsSinceEpoch}';
@@ -116,7 +117,7 @@ class _BroadcastState extends State<_Broadcast> {
                     }
                     await const NotificationsRepo().send(
                       userIds: _to,
-                      title: _title.text.trim().isEmpty ? context.t('announce') : _title.text.trim(),
+                      title: _title.text.trim().isEmpty ? defaultTitle : _title.text.trim(),
                       body: _body.text.trim(),
                       type: 'announcement',
                       apartmentId: d.apt.id,

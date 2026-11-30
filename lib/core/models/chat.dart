@@ -1,7 +1,7 @@
 import '../firebase/refs.dart';
 
-/// `chats/{id}` — apartment group chat ("apt_<aptId>"), a direct chat
-/// ("dm_<uidA>_<uidB>") or a custom room.
+/// `chats/{id}` — apartment group chat (`apt_<aptId>`), a direct chat
+/// (`dm_<uidA>_<uidB>`) or a custom room.
 class Chat {
   final String id;
   final String type; // apt | direct | room
