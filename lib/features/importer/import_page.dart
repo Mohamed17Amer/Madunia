@@ -5,7 +5,6 @@ import '../../core/io/file_io.dart';
 import '../../core/io/table_import.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
-import '../../core/models/bill_item.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/services/ledger_repo.dart';
 import '../../core/services/users_repo.dart';

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../core/io/table_export.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
-import '../../core/models/app_user.dart';
 import '../../core/models/deposit.dart';
 import '../../core/services/deposits_repo.dart';
 import '../../core/session/perms.dart';

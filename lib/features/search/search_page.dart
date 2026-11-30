@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
-import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/services/bills_repo.dart';
