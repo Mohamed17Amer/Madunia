@@ -118,9 +118,7 @@ class TableExport {
       final data = utf8.encode(content);
       a.addFile(ArchiveFile(name, data.length, data));
     });
-    // archive 3 returns List<int>?, archive 4 List<int>: works with both.
-    final Object? out = ZipEncoder().encode(a);
-    return Uint8List.fromList(out is List<int> ? out : const <int>[]);
+    return Uint8List.fromList(ZipEncoder().encode(a));
   }
 
   /// Minimal Office Open XML workbook (one right-to-left sheet).
