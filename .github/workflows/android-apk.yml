@@ -25,7 +25,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: ${{ vars.FLUTTER_VERSION || '' }}
+          flutter-version: ${{ vars.FLUTTER_VERSION || '3.44.6' }}
           cache: true
       - run: flutter pub get
       # Two editions every time: full (with camera face login) and Lite (smaller, no face login).

@@ -120,7 +120,7 @@ class SessionCubit extends Cubit<SessionState> {
       await _auth.ensureSession();
       final u = await _users.findByUsername(username);
       if (u == null) return const LoginResult.fail('err_user_not_found');
-      return _enter(u, pin);
+      return await _enter(u, pin);
     } catch (e) {
       log('login failed: $e');
       return const LoginResult.fail('err_network');
@@ -135,7 +135,7 @@ class SessionCubit extends Cubit<SessionState> {
         await removeAccount(a.userId);
         return const LoginResult.fail('err_user_not_found');
       }
-      return _enter(u, pin);
+      return await _enter(u, pin);
     } catch (e) {
       log('switch failed: $e');
       return const LoginResult.fail('err_network');
