@@ -1,0 +1,23 @@
+name: CI (Flutter)
+on:
+  pull_request:
+  push:
+    branches: ['main', 'feature/madunia-v3']
+concurrency:
+  group: ci-flutter-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ vars.FLUTTER_VERSION || '' }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: Test (only if the project has tests)
+        run: if [ -d test ]; then flutter test; else echo "no test/ folder"; fi
