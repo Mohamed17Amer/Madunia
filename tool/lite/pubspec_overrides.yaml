@@ -1,5 +1,7 @@
 # Madunia Lite: copy this file next to pubspec.yaml before building, delete it after.
 # It swaps the face-login package for a stub (no camera / ML Kit / TensorFlow Lite).
+# (This replaces pubspec.yaml's dependency_overrides, so archive is repeated here.)
 dependency_overrides:
+  archive: ^4.7.1
   madunia_face:
     path: packages/madunia_face_stub

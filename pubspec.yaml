@@ -35,7 +35,7 @@ dependencies:
   madunia_face:
     path: packages/madunia_face
   image: ^4.2.0            # photo editor
-  archive: any             # xlsx / docx read & write (version follows `image`)
+  archive: ^4.7.1          # xlsx / docx read & write
   pdf: ^3.11.1             # PDF export (Arabic, Cairo font)
   syncfusion_flutter_pdf: any  # reading text out of PDFs for import
   record: ^6.0.0           # voice messages in chat
@@ -51,6 +51,12 @@ dependencies:
   intl: any
 
   cupertino_icons: ^1.0.8
+
+# geolocator's Linux part keeps xml on 6.x, which made pub pick image 4.11 with
+# archive 4.0.9 — a pair that does not compile (ZLibDecoder.decodeLazy missing).
+# archive 4.7 has it and works with image and pdf.
+dependency_overrides:
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:

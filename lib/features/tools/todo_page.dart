@@ -26,10 +26,11 @@ class _TodoPageState extends State<TodoPage> {
 
   Future<void> _remind(Todo t) async {
     final n = LocalNotifier.instance;
+    final title = context.t('todo_reminder');
     await n.cancel(NotifyIds.todo + t.notifyId);
     if (t.remind && !t.done && t.due != null) {
       await n.requestPermission();
-      await n.schedule(NotifyIds.todo + t.notifyId, t.due!, context.t('todo_reminder'), t.title, channel: NotifyChannel.todo);
+      await n.schedule(NotifyIds.todo + t.notifyId, t.due!, title, t.title, channel: NotifyChannel.todo);
     }
   }
 

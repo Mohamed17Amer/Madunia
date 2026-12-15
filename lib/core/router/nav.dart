@@ -7,9 +7,9 @@ extension SafeNav on BuildContext {
 
   /// Opens [location] on top — unless that exact page is already showing,
   /// so double taps never stack the same page twice.
-  Future<T?> open<T extends Object?>(String location) {
+  Future<T?> open<T extends Object?>(String location, {Object? extra}) {
     if (_here == location) return Future<T?>.value();
-    return push<T>(location);
+    return push<T>(location, extra: extra);
   }
 
   /// Replaces the current page (back goes to where the person came from),

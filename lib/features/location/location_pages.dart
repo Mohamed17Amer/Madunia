@@ -160,7 +160,7 @@ class _MyLocationPageState extends State<MyLocationPage> {
               label: Text(context.t('copy')),
               onPressed: () async {
                 await Launch.copy(link);
-                if (context.mounted) showSnack(context, context.t('copied'));
+                if (mounted) showSnack(this.context, this.context.t('copied'));
               },
             ),
           ],
