@@ -1,10 +1,8 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/face/face_capture_service.dart';
-import '../../core/face/face_service.dart';
-import '../../core/l10n/l10n.dart';
-import '../../core/widgets/ui.dart';
+import 'face_api.dart';
+import 'face_capture_service.dart';
 
 /// Live camera screen (same flow as CS Gawda): two random liveness
 /// challenges, then a few frontal shots averaged into one embedding.
@@ -12,7 +10,8 @@ import '../../core/widgets/ui.dart';
 class FaceCapturePage extends StatefulWidget {
   final CameraDescription frontCamera;
   final int shots;
-  const FaceCapturePage({super.key, required this.frontCamera, this.shots = 3});
+  final FaceTexts texts;
+  const FaceCapturePage({super.key, required this.frontCamera, required this.texts, this.shots = 3});
 
   @override
   State<FaceCapturePage> createState() => _FaceCapturePageState();
@@ -58,14 +57,15 @@ class _FaceCapturePageState extends State<FaceCapturePage> {
     }
   }
 
-  String _hint(BuildContext context) {
-    if (!_progress.faceOk) return context.t('face_step_show');
+  String _hint() {
+    final t = widget.texts;
+    if (!_progress.faceOk) return t.showFace;
     return switch (_progress.step) {
-      FaceStep.turnHead => context.t('face_step_turn'),
-      FaceStep.blink => context.t('face_step_blink'),
-      FaceStep.smile => context.t('face_step_smile'),
-      FaceStep.holdStill => '${context.t('face_step_hold')} (${_progress.shotsDone}/${_progress.shotsTotal})',
-      _ => context.t('face_step_look'),
+      FaceStep.turnHead => t.turnHead,
+      FaceStep.blink => t.blink,
+      FaceStep.smile => t.smile,
+      FaceStep.holdStill => '${t.holdStill} (${_progress.shotsDone}/${_progress.shotsTotal})',
+      _ => t.lookStraight,
     };
   }
 
@@ -78,7 +78,7 @@ class _FaceCapturePageState extends State<FaceCapturePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(context.t('face_cam_title'))),
+    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(widget.texts.title)),
     body: Center(
       child: _initializing
           ? const CircularProgressIndicator(color: Colors.white)
@@ -89,8 +89,8 @@ class _FaceCapturePageState extends State<FaceCapturePage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_error!, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
-                      const Gap(16),
-                      FilledButton(onPressed: _start, child: Text(context.t('retry'))),
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: _start, child: Text(widget.texts.retry)),
                     ],
                   ),
                 )
@@ -107,13 +107,13 @@ class _FaceCapturePageState extends State<FaceCapturePage> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
-                            child: Text(_hint(context), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
+                            child: Text(_hint(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
                           ),
                           if (_timedOut) ...[
-                            const Gap(12),
-                            Text(context.t('face_timeout'), style: const TextStyle(color: Colors.orangeAccent)),
-                            const Gap(8),
-                            FilledButton(onPressed: _start, child: Text(context.t('retry'))),
+                            const SizedBox(height: 12),
+                            Text(widget.texts.timeout, style: const TextStyle(color: Colors.orangeAccent)),
+                            const SizedBox(height: 8),
+                            FilledButton(onPressed: _start, child: Text(widget.texts.retry)),
                           ],
                         ],
                       ),
@@ -122,27 +122,4 @@ class _FaceCapturePageState extends State<FaceCapturePage> {
                 ),
     ),
   );
-}
-
-/// Opens the camera and returns a face embedding, or null.
-Future<List<double>?> captureFace(BuildContext context, {int shots = 3}) async {
-  if (!const FaceService().supported) return null;
-  final cam = await FaceCaptureService.findFrontCamera();
-  if (cam == null) {
-    if (context.mounted) showSnack(context, context.t('face_no_camera'), error: true);
-    return null;
-  }
-  if (!context.mounted) return null;
-  return Navigator.of(context).push<List<double>>(
-    MaterialPageRoute(fullscreenDialog: true, builder: (_) => FaceCapturePage(frontCamera: cam, shots: shots)),
-  );
-}
-
-/// Face check for [uid]. True = same person as enrolled on this phone.
-Future<bool> verifyFace(BuildContext context, String uid) async {
-  final e = await captureFace(context);
-  if (e == null) return false;
-  final ok = await const FaceService().matches(uid, e);
-  if (!ok && context.mounted) showSnack(context, context.t('face_no_match'), error: true);
-  return ok;
 }

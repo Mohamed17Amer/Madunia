@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/activity_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/utils/arabic.dart';
+import '../../core/utils/usernames.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/ui.dart';
 
 /// Search the existing accounts and pick one.
@@ -123,7 +125,7 @@ Future<void> showAddResidentChoice(
   );
   if (!context.mounted || choice == null) return;
   if (choice == 'new') {
-    context.push('/apt/${apt.id}/resident/new');
+    context.open('/apt/${apt.id}/resident/new');
     return;
   }
   await addExistingToApartment(context, me: me, apt: apt);
@@ -159,9 +161,93 @@ Future<void> addExistingToApartment(
       'apartmentId': apt.id,
       if (u.role.rank < UserRole.manager.rank) 'role': UserRole.resident.key,
     });
-    await const ActivityRepo().log(apt.id, me, 'resident_added', u.uniqueName);
+    await const ActivityRepo().log(apt.id, me, 'resident_added', u.displayName);
     if (context.mounted) showSnack(context, context.tf('added_to_apt', {'name': u.displayName}));
   } catch (_) {
     if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
   }
+}
+
+/// Makes a unique username from a name (name + 3 random characters).
+Future<String> uniqueUsernameFor(String name) async {
+  var u = '';
+  for (var i = 0; i < 8; i++) {
+    u = Usernames.make(name, Usernames.suffix());
+    if (!await const UsersRepo().isTaken(u)) return u;
+  }
+  return Usernames.make(name, Usernames.suffix(5));
+}
+
+/// Creates a person right here (name + phone, the username is automatic),
+/// without leaving the current form. Returns (id, display name) or null.
+Future<(String, String)?> createPersonInline(
+  BuildContext context, {
+  required String title,
+  UserRole role = UserRole.resident,
+  String? apartmentId,
+  List<String> buildingIds = const [],
+}) async {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+  String? error;
+  var busy = false;
+  return showAppSheet<(String, String)>(
+    context,
+    StatefulBuilder(
+      builder: (context, set) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const Gap(10),
+            TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: context.t('full_name'))),
+            const Gap(8),
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(labelText: context.t('phone_optional')),
+            ),
+            const Gap(6),
+            Text(context.t('username_auto_hint'), style: const TextStyle(fontSize: 12)),
+            FormErrorBanner(error),
+            const Gap(10),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (name.text.trim().isEmpty) {
+                        set(() => error = context.t('v_required'));
+                        return;
+                      }
+                      set(() => busy = true);
+                      try {
+                        final username = await uniqueUsernameFor(name.text);
+                        final id = await const UsersRepo().create(
+                          username: username,
+                          fullName: name.text.trim(),
+                          phoneNumber: phone.text.trim(),
+                          role: role,
+                          apartmentId: apartmentId,
+                          buildingIds: buildingIds,
+                        );
+                        if (!context.mounted) return;
+                        celebrate(context, context.tf('person_created', {'name': name.text.trim(), 'user': username}));
+                        Navigator.pop(context, (id, name.text.trim()));
+                      } catch (_) {
+                        set(() {
+                          busy = false;
+                          error = context.t('err_generic');
+                        });
+                      }
+                    },
+              child: Text(context.t('create')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

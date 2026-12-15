@@ -28,15 +28,24 @@ jobs:
           flutter-version: ${{ vars.FLUTTER_VERSION || '' }}
           cache: true
       - run: flutter pub get
-      - name: Build APKs
-        run: |
-          flutter build apk --release
-          flutter build apk --release --split-per-abi
-      - name: Collect
+      # Two editions every time: full (with camera face login) and Lite (smaller, no face login).
+      - name: Build full APKs
+        run: flutter build apk --release --split-per-abi
+      - name: Collect full
         run: |
           mkdir -p out
-          cp build/app/outputs/flutter-apk/app-release.apk out/madunia-universal.apk
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/madunia-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/madunia-armv7.apk
+      - name: Build Lite APKs
+        run: |
+          cp tool/lite/pubspec_overrides.yaml pubspec_overrides.yaml
+          flutter pub get
+          flutter build apk --release --split-per-abi
+          rm pubspec_overrides.yaml
+      - name: Collect Lite
+        run: |
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/madunia-lite-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/madunia-lite-armv7.apk
       - uses: actions/upload-artifact@v4
         with:
           name: madunia-apk

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/reminders/reminder_settings.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/session/session_cubit.dart';
@@ -16,6 +17,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/calculator.dart';
 import '../../core/widgets/ui.dart';
+import '../location/ride_sheet.dart';
 import '../search/search_page.dart';
 
 class _Msg {
@@ -118,7 +120,7 @@ class _AssistantPageState extends State<AssistantPage> {
     // Voice command with exactly one page to open: go there directly.
     if (voice && a.actions.length == 1 && a.actions.first.$2.startsWith('/')) {
       await Future<void>.delayed(const Duration(milliseconds: 700));
-      if (mounted) context.push(a.actions.first.$2);
+      if (mounted) context.open(a.actions.first.$2);
     }
   }
 
@@ -148,6 +150,18 @@ class _AssistantPageState extends State<AssistantPage> {
         final rest = nums[0] - each * nums[1];
         return _Msg(true, tf('bot_split', {'total': Calc.show(nums[0]), 'n': Calc.show(nums[1]), 'each': Calc.show(each), 'rest': Calc.show(rest)}));
       }
+    }
+    if (_has(q, ['اوبر', 'uber', 'كريم', 'careem', 'عربيه', 'تاكسي', 'ride', 'taxi'])) {
+      return _Msg(true, t('bot_ride'), [(t('ride_title'), 'ride:')]);
+    }
+    if (_has(q, ['نجده', 'الحقوني', 'الحقني', 'sos', 'help me', 'طوارئ'])) {
+      return _Msg(true, t('bot_sos'), [(t('my_location'), '/location')]);
+    }
+    if (_has(q, ['صلاه', 'الصلاه', 'اذان', 'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء', 'prayer'])) {
+      final s = await ReminderStore.load();
+      final times = s.calculator.forDay(DateTime.now());
+      String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+      return _Msg(true, [for (final e in times.entries) '${t('prayer_${e.key.name}')}: ${hm(e.value.add(Duration(minutes: s.offsets[e.key] ?? 0)))}'].join('\n'), [(t('reminders'), '/reminders')]);
     }
     if (_has(q, ['اهلا', 'السلام', 'هاي', 'صباح', 'مساء', 'hello', 'hi'])) {
       return _Msg(true, t('bot_greet'));
@@ -206,11 +220,15 @@ class _AssistantPageState extends State<AssistantPage> {
   }
 
   Future<void> _action(String route) async {
+    if (route == 'ride:') {
+      await showRideSheet(context);
+      return;
+    }
     if (route.startsWith('calc:')) {
       await showCalculator(context, initial: route.substring(5));
       return;
     }
-    context.push(route);
+    context.open(route);
   }
 
   @override

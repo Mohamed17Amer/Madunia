@@ -7,6 +7,7 @@ import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/inquiry.dart';
 import '../../core/models/records.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/ledger_repo.dart';
 import '../../core/services/maintenance_repo.dart';
 import '../../core/utils/dates.dart';
@@ -113,7 +114,7 @@ class _ListState extends State<_List> {
                         child: Card(
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
-                            onTap: () => context.push('/apt/${d.apt.id}/maintenance/${m.id}'),
+                            onTap: () => context.open('/apt/${d.apt.id}/maintenance/${m.id}'),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Row(
@@ -207,7 +208,7 @@ class _EditorState extends State<_Editor> {
       if (!mounted) return;
       final router = GoRouter.of(context);
       Navigator.pop(context);
-      router.push('/apt/${d.apt.id}/maintenance/$id');
+      router.open('/apt/${d.apt.id}/maintenance/$id');
     } else {
       await _repo.edit(d.apt.id, d.me, widget.edit!.id, {
         'title': _title.text.trim(),

@@ -18,6 +18,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        // flutter_local_notifications (reminders, prayer times, alarms) needs java.time on old Android.
+        isCoreLibraryDesugaringEnabled = true
     }
 
 
@@ -50,6 +52,7 @@ flutter {
 dependencies {
     // AppCompat themes for the face / fingerprint dialog (local_auth) on Android 7-8.
     implementation("androidx.appcompat:appcompat:1.7.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
 // Kotlin 2.4: jvmTarget moved to the compilerOptions DSL.

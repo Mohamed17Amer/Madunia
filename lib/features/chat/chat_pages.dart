@@ -11,6 +11,7 @@ import '../../core/media/voice.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/chat.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/attachments_repo.dart';
 import '../../core/services/chat_repo.dart';
 import '../../core/services/places_repo.dart';
@@ -179,7 +180,7 @@ class _ChatTile extends StatelessWidget {
             if (unread) ...[const Gap(4), CircleAvatar(radius: 5, backgroundColor: cs.primary)],
           ],
         ),
-        onTap: () => context.push('/chat/${chat.id}'),
+        onTap: () => context.open('/chat/${chat.id}'),
       ),
     );
   }
@@ -235,7 +236,7 @@ class _NewChatState extends State<_NewChat> {
     final router = GoRouter.of(context);
     Navigator.pop(context);
     final id = await _repo.openDirect(widget.me, u);
-    router.push('/chat/$id');
+    router.open('/chat/$id');
   }
 
   Future<void> _create() async {
@@ -245,7 +246,7 @@ class _NewChatState extends State<_NewChat> {
     final id = await _repo.createRoom(widget.me, name: _name.text, members: _picked.toList());
     if (!mounted) return;
     Navigator.pop(context);
-    router.push('/chat/$id');
+    router.open('/chat/$id');
   }
 
   @override
@@ -857,7 +858,7 @@ class _ChatInfo extends StatelessWidget {
                         shrinkWrap: true,
                         children: [
                           for (final u in options)
-                            ListTile(title: Text(u.displayName), subtitle: Text('@${u.uniqueName}'), onTap: () => Navigator.pop(context, u)),
+                            ListTile(title: Text(u.displayName), subtitle: Text(Labels.role(context, u.role)), onTap: () => Navigator.pop(context, u)),
                         ],
                       ),
                     );

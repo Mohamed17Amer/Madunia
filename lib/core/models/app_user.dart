@@ -90,6 +90,12 @@ class AppUser {
 
   static const idGraceDays = 10;
 
+  /// Location sharing (v4): only when the person turned it on themselves.
+  final bool locShare;
+  final double? lastLat;
+  final double? lastLng;
+  final DateTime? lastLocAt;
+
   const AppUser({
     required this.id,
     required this.uniqueName,
@@ -124,6 +130,10 @@ class AppUser {
     this.idBackId,
     this.idStatus = 'none',
     this.idNote = '',
+    this.locShare = false,
+    this.lastLat,
+    this.lastLng,
+    this.lastLocAt,
   });
 
   factory AppUser.fromMap(Map<String, dynamic> m, String id) => AppUser(
@@ -160,7 +170,13 @@ class AppUser {
     idBackId: F.strOrNull(m['idBackId']),
     idStatus: F.str(m['idStatus'], 'none'),
     idNote: F.str(m['idNote']),
+    locShare: F.boolean(m['locShare']),
+    lastLat: (F.map(m['lastLoc'])['lat'] as num?)?.toDouble(),
+    lastLng: (F.map(m['lastLoc'])['lng'] as num?)?.toDouble(),
+    lastLocAt: F.date(F.map(m['lastLoc'])['at']),
   );
+
+  bool get hasLocation => lastLat != null && lastLng != null;
 
   bool has(String perm) => extraPerms.contains(perm);
 

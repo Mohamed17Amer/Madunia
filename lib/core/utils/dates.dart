@@ -28,6 +28,11 @@ class Dates {
   static String monthLabel(DateTime d, {bool ar = true}) =>
       '${(ar ? _arMonths : _enMonths)[d.month - 1]} ${d.year}';
 
+  /// 1 = Monday ... 7 = Sunday.
+  static String weekdayShort(int d, {bool ar = true}) => ar
+      ? const ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد'][(d - 1) % 7]
+      : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][(d - 1) % 7];
+
   static String day(DateTime? d) =>
       d == null ? '-' : DateFormat('d/M/yyyy', 'en').format(d);
 

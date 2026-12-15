@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
@@ -93,12 +93,11 @@ class _ListState extends State<_List> {
                     shotName: 'resident',
                     copyText: () => [
                       r.displayName,
-                      '@${r.uniqueName}',
                       if (r.phoneNumber.isNotEmpty) r.phoneNumber,
                       if (r.roomLabel.isNotEmpty) r.roomLabel,
                       '${context.t('statement_net')}: ${Money.format(r.netDue > 0 ? r.netDue : 0)}',
                     ].join('\n'),
-                    onEdit: d.can(AppPerm.residents) ? () => context.push('/apt/${d.apt.id}/resident/${r.id}/edit') : null,
+                    onEdit: d.can(AppPerm.residents) ? () => context.open('/apt/${d.apt.id}/resident/${r.id}/edit') : null,
                     onDelete: canDeleteUser(d.me, r, apt: d.apt)
                         ? () => showDeleteUserFlow(context, me: d.me, target: r)
                         : null,
@@ -129,7 +128,7 @@ class _ResidentCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/apt/${data.apt.id}/resident/${r.id}'),
+        onTap: () => context.open('/apt/${data.apt.id}/resident/${r.id}'),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

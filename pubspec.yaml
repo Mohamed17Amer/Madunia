@@ -30,11 +30,11 @@ dependencies:
   local_auth: ^3.0.2      # face / fingerprint login
   flutter_secure_storage: ^11.2.0  # keeps the PIN for face login (Keychain / Keystore)
 
-  # v3: face login like CS Gawda (ML Kit finds the face, MobileFaceNet makes the embedding)
-  camera: ^0.11.0
-  google_mlkit_face_detection: ^0.13.1
-  tflite_flutter: ^0.11.0
-  image: ^4.2.0            # photo editor + face crops
+  # Face login like CS Gawda lives in its own package (camera + ML Kit + MobileFaceNet).
+  # The Lite build swaps it for packages/madunia_face_stub (tool/lite/pubspec_overrides.yaml).
+  madunia_face:
+    path: packages/madunia_face
+  image: ^4.2.0            # photo editor
   archive: any             # xlsx / docx read & write (version follows `image`)
   pdf: ^3.11.1             # PDF export (Arabic, Cairo font)
   syncfusion_flutter_pdf: any  # reading text out of PDFs for import
@@ -42,6 +42,10 @@ dependencies:
   audioplayers: ^6.4.0     # playing voice messages
   speech_to_text: ^7.0.0   # voice commands
   gal: ^2.3.0              # screenshots straight into the gallery
+  # v4: phone notifications, daily message / adhkar, prayer reminders, alarms, location
+  flutter_local_notifications: ^19.4.0
+  timezone: ^0.10.0
+  geolocator: ^14.0.0
 
   # Formatting (version is pinned by flutter_localizations)
   intl: any
@@ -58,7 +62,6 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/models/
     - assets/fonts/Cairo-Regular.ttf
     - assets/fonts/Cairo-Bold.ttf
 

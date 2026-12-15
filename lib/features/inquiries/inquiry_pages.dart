@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/inquiry.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/inquiries_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/widgets/item_actions.dart';
@@ -295,7 +296,7 @@ class _ListState extends State<_List> {
                                   ),
                                 ],
                               ),
-                              onTap: () => context.push('/apt/${d.apt.id}/inquiry/${i.id}'),
+                              onTap: () => context.open('/apt/${d.apt.id}/inquiry/${i.id}'),
                             ),
                           ),
                         ),
@@ -394,9 +395,9 @@ class _ThreadState extends State<_Thread> {
     final i = widget.inquiry;
     final apt = widget.data.apt.id;
     if (i.topic == InquiryTopic.maintenance && i.refId != null) {
-      context.push('/apt/$apt/maintenance/${i.refId}');
+      context.open('/apt/$apt/maintenance/${i.refId}');
     } else if (i.topic == InquiryTopic.bill || i.topic == InquiryTopic.payment) {
-      context.push('/apt/$apt/resident/${i.userId}');
+      context.open('/apt/$apt/resident/${i.userId}');
     }
   }
 

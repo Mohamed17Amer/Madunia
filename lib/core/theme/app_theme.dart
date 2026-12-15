@@ -87,6 +87,13 @@ class AppTheme {
           borderSide: BorderSide(color: cs.primary, width: 1.6),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        // Readable hint / label colours on the filled fields, light and dark.
+        hintStyle: TextStyle(fontFamily: font, color: cs.onSurfaceVariant.withValues(alpha: 0.72), fontWeight: FontWeight.w400),
+        labelStyle: TextStyle(fontFamily: font, color: cs.onSurfaceVariant),
+        floatingLabelStyle: TextStyle(fontFamily: font, color: cs.primary, fontWeight: FontWeight.w600),
+        helperStyle: TextStyle(fontFamily: font, color: cs.onSurfaceVariant.withValues(alpha: 0.85), fontSize: 12),
+        prefixIconColor: cs.onSurfaceVariant,
+        suffixIconColor: cs.onSurfaceVariant,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

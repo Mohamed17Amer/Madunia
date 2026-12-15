@@ -6,6 +6,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/services/chat_repo.dart';
 import '../../core/services/ledger_repo.dart';
@@ -46,6 +47,11 @@ List<(String key, IconData icon, String route, List<String> words)> appPages(App
     ('calculator', Icons.calculate_rounded, '/calculator', ['حاسبة', 'احسب', 'calculator']),
     ('assistant', Icons.smart_toy_rounded, '/assistant', ['مساعد', 'بوت', 'bot']),
     ('dev_team', Icons.groups_rounded, '/developers', ['فريق', 'مطور', 'تطوير']),
+    ('reminders', Icons.mosque_rounded, '/reminders', ['صلاه', 'اذان', 'اذكار', 'ذكر', 'prayer']),
+    ('alarms', Icons.alarm_rounded, '/alarms', ['منبه', 'منبهات', 'alarm']),
+    ('todo_title', Icons.checklist_rounded, '/todo', ['مهام', 'مهمه', 'todo', 'to do']),
+    ('my_location', Icons.sos_rounded, '/location', ['نجده', 'موقعي', 'لوكيشن', 'sos', 'location']),
+    if (me.isManager) ('people_locations', Icons.share_location_rounded, '/locations', ['مواقع', 'لوكيشن السكان']),
     if (apt != null) ...[
       ('maintenance', Icons.build_rounded, '/apt/$apt/maintenance', ['صيانة', 'عطل', 'تصليح']),
       ('ledger', Icons.account_balance_rounded, '/apt/$apt/ledger', ['ايرادات', 'مصروفات', 'خزنة', 'ledger']),
@@ -116,8 +122,9 @@ class _SearchPageState extends State<SearchPage> {
       final route = (manage && u.apartmentId == myApt.id) || me.isPlatformOwner
           ? (u.apartmentId == null ? '/account/${u.id}' : '/apt/${u.apartmentId}/resident/${u.id}')
           : 'dm:${u.id}';
-      hits.add(_Hit('person', Icons.person_rounded, u.displayName, '@${u.uniqueName} · ${roleL(u.role)}${u.roomLabel.isEmpty ? '' : ' · ${u.roomLabel}'}',
-          '${u.displayName} ${u.uniqueName} ${u.phoneNumber} ${u.roomLabel} ${u.job} ${u.roleTitle}', route));
+      // usernames are a login key: only managers see / search them
+      hits.add(_Hit('person', Icons.person_rounded, u.displayName, '${roleL(u.role)}${u.roomLabel.isEmpty ? '' : ' · ${u.roomLabel}'}',
+          '${u.displayName} ${me.isManager ? u.uniqueName : ''} ${u.phoneNumber} ${u.roomLabel} ${u.job} ${u.roleTitle}', route));
     }
     if (me.isBuildingOwner) {
       for (final a in apts.where((a) => !a.isDemo && (me.isPlatformOwner || (a.buildingId != null && me.buildingIds.contains(a.buildingId))))) {
@@ -173,10 +180,10 @@ class _SearchPageState extends State<SearchPage> {
       final other = await const UsersRepo().byId(h.route.substring(3));
       if (other == null) return;
       final id = await const ChatRepo().openDirect(me, other);
-      router.push('/chat/$id');
+      router.open('/chat/$id');
       return;
     }
-    context.push(h.route);
+    context.swap(h.route);
   }
 
   @override

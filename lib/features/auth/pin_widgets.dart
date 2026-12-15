@@ -7,7 +7,7 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/ui.dart';
-import 'face_capture_page.dart';
+import 'face_login.dart';
 
 /// Asks for a PIN (4-8 digits). With [confirmNew] it asks twice.
 Future<String?> askPin(

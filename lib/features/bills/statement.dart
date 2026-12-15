@@ -167,7 +167,7 @@ Future<void> showStatementSheet(
             onPressed: () => showExportSheet(
               context,
               buildStatementTable(context, resident: resident, apartmentName: apartmentName, debit: debit, credit: credit),
-              fileBase: 'statement_${resident.uniqueName}',
+              fileBase: 'statement',
             ),
           ),
           const Gap(8),

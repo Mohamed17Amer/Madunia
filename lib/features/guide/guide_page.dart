@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/widgets/ui.dart';
@@ -95,7 +95,7 @@ class _GuidePageState extends State<GuidePage> {
                 FilledButton.tonalIcon(
                   icon: const Icon(Icons.smart_toy_rounded),
                   label: Text(context.t('guide_ask')),
-                  onPressed: () => context.push('/assistant'),
+                  onPressed: () => context.open('/assistant'),
                 ),
               ],
             ),

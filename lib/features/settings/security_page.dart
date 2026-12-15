@@ -8,7 +8,7 @@ import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
-import '../auth/face_capture_page.dart';
+import '../auth/face_login.dart';
 import '../auth/pin_widgets.dart';
 
 /// Turn the PIN on / change it / remove it for the signed-in account.

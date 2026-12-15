@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
-import 'face_capture_service.dart';
+import 'package:madunia_face/madunia_face.dart';
 
 /// Camera face login (CS Gawda style). The face "fingerprint" (192 numbers
 /// from MobileFaceNet) and, for PIN accounts, the PIN are kept ONLY on this
@@ -18,7 +17,7 @@ class FaceService {
   /// Cosine similarity needed to accept a face (embeddings are L2-normalised).
   static const threshold = 0.72;
 
-  bool get supported => FaceCaptureService.isSupported;
+  bool get supported => FaceEngine.isSupported;
 
   Future<bool> isEnrolled(String uid) async {
     if (!supported) return false;

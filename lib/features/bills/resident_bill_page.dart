@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/io/table_export.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/arabic.dart';
@@ -160,7 +160,7 @@ class _BillViewState extends State<_BillView> {
               heroTag: 'add_${r.id}',
               icon: const Icon(Icons.add_rounded),
               label: Text(context.t(_showCredit ? 'add_credit' : 'add_bill')),
-              onPressed: () => context.push(
+              onPressed: () => context.open(
                 '/apt/${d.apt.id}/bill/new?user=${r.id}${_showCredit ? '&credit=1' : ''}',
               ),
             )
@@ -206,7 +206,7 @@ class _BillViewState extends State<_BillView> {
                                 child: OutlinedButton.icon(
                                   icon: const Icon(Icons.manage_accounts_rounded),
                                   label: Text(context.t('edit_resident')),
-                                  onPressed: () => context.push('/apt/${d.apt.id}/resident/${r.id}/edit'),
+                                  onPressed: () => context.open('/apt/${d.apt.id}/resident/${r.id}/edit'),
                                 ),
                               ),
                             ],
@@ -316,7 +316,7 @@ class _BillViewState extends State<_BillView> {
                                   debit: _showCredit ? const [] : list,
                                   credit: _showCredit ? list : const [],
                                 ),
-                                fileBase: 'bills_${r.uniqueName}',
+                                fileBase: 'bills',
                               ),
                             ),
                           ],
@@ -405,7 +405,7 @@ class _BillViewState extends State<_BillView> {
                             '${r.displayName} · ${d.apt.name}',
                           ].join('\n'),
                           onEdit: d.can(AppPerm.bills)
-                              ? () => context.push(
+                              ? () => context.open(
                                     '/apt/${d.apt.id}/bill/edit',
                                     extra: BillEditArgs(item: it, credit: _showCredit),
                                   )

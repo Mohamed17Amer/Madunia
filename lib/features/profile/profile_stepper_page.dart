@@ -261,7 +261,7 @@ class _FormState extends State<_Form> {
           if (widget.me.isBuildingOwner) fields['apartmentId'] = _aptId;
         }
         await _users.update(t!.id, fields);
-        await const ActivityRepo().log(t!.apartmentId, widget.me, 'profile_edited', t!.uniqueName);
+        await const ActivityRepo().log(t!.apartmentId, widget.me, 'profile_edited', t!.displayName);
       }
       if (!mounted) return;
       if (widget.isNew) {

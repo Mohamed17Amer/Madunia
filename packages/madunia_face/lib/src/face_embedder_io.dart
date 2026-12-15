@@ -12,7 +12,7 @@ class FaceEmbedder {
   Interpreter? _interpreter;
 
   Future<void> load() async {
-    _interpreter ??= await Interpreter.fromAsset('assets/models/mobilefacenet.tflite');
+    _interpreter ??= await Interpreter.fromAsset('packages/madunia_face/assets/mobilefacenet.tflite');
   }
 
   List<double> embed(img.Image face) {

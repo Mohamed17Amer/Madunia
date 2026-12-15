@@ -1,13 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/demo_service.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/services/platform_repo.dart';
@@ -131,14 +131,14 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                         label: context.t('users'),
                         value: '${st?.users ?? '…'}',
                         icon: Icons.people_alt_rounded,
-                        onTap: () => context.push('/platform/users'),
+                        onTap: () => context.open('/platform/users'),
                       ),
                       StatTile(
                         label: context.t('buildings'),
                         value: '${st?.buildings ?? '…'}',
                         icon: Icons.apartment_rounded,
                         color: const Color(0xFF3B6FB6),
-                        onTap: () => context.push('/buildings'),
+                        onTap: () => context.open('/buildings'),
                       ),
                       StatTile(
                         label: context.t('apartments'),
@@ -162,20 +162,20 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                       ListTile(
                         leading: const Icon(Icons.person_add_alt_1_rounded),
                         title: Text(context.t('add_building_owner')),
-                        onTap: () => context.push('/account/new?role=buildingOwner'),
+                        onTap: () => context.open('/account/new?role=buildingOwner'),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.groups_rounded),
                         title: Text(context.t('dev_manage')),
                         subtitle: Text(context.t('dev_manage_hint')),
-                        onTap: () => context.push('/developers/manage'),
+                        onTap: () => context.open('/developers/manage'),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.manage_search_rounded),
                         title: Text(context.t('all_users')),
-                        onTap: () => context.push('/platform/users'),
+                        onTap: () => context.open('/platform/users'),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -240,7 +240,7 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                               leading: const Icon(Icons.history_edu_rounded),
                               title: Text(context.t('legacy_apartment')),
                               subtitle: Text(context.t('legacy_apartment_hint')),
-                              onTap: () => context.push('/apt/${Refs.legacyApartmentId}'),
+                              onTap: () => context.open('/apt/${Refs.legacyApartmentId}'),
                             ),
                           ),
                         if (demos > 0)
@@ -276,7 +276,7 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                                     if (me != null) showApartmentActions(context, me: me, apt: a);
                                   },
                                 ),
-                                onTap: () => context.push('/apt/${a.id}'),
+                                onTap: () => context.open('/apt/${a.id}'),
                               ),
                             ),
                           ),
@@ -314,7 +314,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
       appBar: AppBar(title: Text(context.t('all_users')), actions: const [ShotButton()]),
       floatingActionButton: FloatingActionButton(
         heroTag: 'add_user_any',
-        onPressed: () => context.push('/account/new?role=resident'),
+        onPressed: () => context.open('/account/new?role=resident'),
         child: const Icon(Icons.person_add_rounded),
       ),
       body: StreamView<List<AppUser>>(
@@ -364,8 +364,8 @@ class _AllUsersPageState extends State<AllUsersPage> {
                     for (final u in list)
                       ItemActions(
                         shotName: 'user',
-                        copyText: () => [u.displayName, '@${u.uniqueName}', if (u.phoneNumber.isNotEmpty) u.phoneNumber].join('\n'),
-                        onEdit: () => context.push('/account/${u.id}'),
+                        copyText: () => [u.displayName, if (u.phoneNumber.isNotEmpty) u.phoneNumber].join('\n'),
+                        onEdit: () => context.open('/account/${u.id}'),
                         onDelete: me != null && canDeleteUser(me, u)
                             ? () => showDeleteUserFlow(context, me: me, target: u)
                             : null,
@@ -382,7 +382,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
                           ].join(' · ')),
                           trailing: MoneyText(u.netDue > 0 ? u.netDue : 0, colored: true,
                               style: TextStyle(fontSize: 13, color: cs.onSurface)),
-                          onTap: () => context.push('/account/${u.id}'),
+                          onTap: () => context.open('/account/${u.id}'),
                         ),
                       ),
                       ),

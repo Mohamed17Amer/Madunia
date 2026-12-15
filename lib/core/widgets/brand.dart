@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../router/nav.dart';
 import '../utils/launch.dart';
 
 /// Developer brand, same as the other Amer And Mannona apps.
@@ -86,7 +87,7 @@ class PoweredBy extends StatelessWidget {
       message: Brand.footer,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: () => GoRouter.of(context).push('/developers'),
+        onTap: () => GoRouter.of(context).open('/developers'),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: compact

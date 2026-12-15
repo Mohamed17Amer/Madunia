@@ -6,6 +6,7 @@ import '../../core/face/face_service.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/services/demo_service.dart';
 import '../../core/services/platform_repo.dart';
@@ -16,7 +17,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
-import 'face_capture_page.dart';
+import 'face_login.dart';
 import 'pin_widgets.dart';
 
 /// Brand mark drawn in code (no image files needed).
@@ -263,12 +264,12 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const Gap(8),
                   TextButton(
-                    onPressed: () => context.push('/setup'),
+                    onPressed: () => context.open('/setup'),
                     child: Text(context.t('first_setup')),
                   ),
                   TextButton.icon(
                     icon: const Icon(Icons.groups_rounded, size: 18),
-                    onPressed: () => context.push('/developers'),
+                    onPressed: () => context.open('/developers'),
                     label: Text(context.t('dev_team')),
                   ),
                   const Gap(12),

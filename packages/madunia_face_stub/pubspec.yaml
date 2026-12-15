@@ -1,0 +1,12 @@
+name: madunia_face
+description: Lite build stand-in for packages/madunia_face — same API, no camera / ML Kit / TensorFlow Lite, so the APK is much smaller.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter

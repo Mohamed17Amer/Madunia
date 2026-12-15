@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:madunia_face/madunia_face.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../auth/pin_widgets.dart';
+import '../location/ride_sheet.dart';
 
 /// Profile, switch user, appearance, language, logout.
 class MorePage extends StatelessWidget {
@@ -62,59 +64,66 @@ class MorePage extends StatelessWidget {
                       if (context.mounted) showSnack(context, context.t('copied'));
                     },
                   ),
-                  onTap: () => context.push('/profile'),
+                  onTap: () => context.open('/profile'),
                 ),
               ),
               const Gap(12),
               _Group(children: [
-                _Item(Icons.badge_rounded, context.t('my_profile'), () => context.push('/profile')),
-                _Item(Icons.notifications_rounded, context.t('notifications'), () => context.push('/notifications')),
+                _Item(Icons.badge_rounded, context.t('my_profile'), () => context.open('/profile')),
+                _Item(Icons.notifications_rounded, context.t('notifications'), () => context.open('/notifications')),
                 if (apt != null) ...[
-                  _Item(Icons.rule_rounded, context.t('rules'), () => context.push('/apt/${apt.id}/rules')),
-                  _Item(Icons.forum_rounded, context.t('inquiries'), () => context.push('/apt/${apt.id}/inquiries')),
-                  _Item(Icons.receipt_rounded, context.t('receipts'), () => context.push('/apt/${apt.id}/receipts')),
+                  _Item(Icons.rule_rounded, context.t('rules'), () => context.open('/apt/${apt.id}/rules')),
+                  _Item(Icons.forum_rounded, context.t('inquiries'), () => context.open('/apt/${apt.id}/inquiries')),
+                  _Item(Icons.receipt_rounded, context.t('receipts'), () => context.open('/apt/${apt.id}/receipts')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
-                      () => context.push('/apt/${apt.id}/resident/${me.id}')),
+                      () => context.open('/apt/${apt.id}/resident/${me.id}')),
                 ],
                 if (me.isBuildingOwner)
-                  _Item(Icons.apartment_rounded, context.t('buildings'), () => context.push('/buildings')),
-                _Item(Icons.credit_card_rounded, context.t('id_title'), () => context.push('/id-card')),
+                  _Item(Icons.apartment_rounded, context.t('buildings'), () => context.open('/buildings')),
+                _Item(Icons.credit_card_rounded, context.t('id_title'), () => context.open('/id-card')),
               ]),
               // Manager tools (v3) and powers given to a resident.
               if (apt != null && (me.isManager || me.extraPerms.isNotEmpty)) ...[
                 const Gap(12),
                 _Group(children: [
-                  if (me.isManager) _Item(Icons.savings_rounded, context.t('deposits'), () => context.push('/apt/${apt.id}/deposits')),
+                  if (me.isManager) _Item(Icons.savings_rounded, context.t('deposits'), () => context.open('/apt/${apt.id}/deposits')),
                   if (me.isManager || me.has(AppPerm.ids))
-                    _Item(Icons.verified_user_rounded, context.t('id_review'), () => context.push('/apt/${apt.id}/ids')),
-                  if (me.isManager) _Item(Icons.upload_file_rounded, context.t('import_title'), () => context.push('/apt/${apt.id}/import')),
-                  if (!me.isManager && me.has(AppPerm.ledger)) _Item(Icons.account_balance_rounded, context.t('perm_ledger'), () => context.push('/apt/${apt.id}/ledger')),
-                  if (!me.isManager && me.has(AppPerm.residents)) _Item(Icons.group_rounded, context.t('perm_residents'), () => context.push('/apt/${apt.id}/residents')),
-                  if (!me.isManager && me.has(AppPerm.receipts)) _Item(Icons.fact_check_rounded, context.t('perm_receipts'), () => context.push('/apt/${apt.id}/payments')),
-                  if (!me.isManager && me.has(AppPerm.bills)) _Item(Icons.event_repeat_rounded, context.t('perm_bills'), () => context.push('/apt/${apt.id}/recurring')),
-                  if (!me.isManager && me.has(AppPerm.maintenance)) _Item(Icons.build_rounded, context.t('perm_maintenance'), () => context.push('/apt/${apt.id}/maintenance')),
+                    _Item(Icons.verified_user_rounded, context.t('id_review'), () => context.open('/apt/${apt.id}/ids')),
+                  if (me.isManager) _Item(Icons.upload_file_rounded, context.t('import_title'), () => context.open('/apt/${apt.id}/import')),
+                  if (!me.isManager && me.has(AppPerm.ledger)) _Item(Icons.account_balance_rounded, context.t('perm_ledger'), () => context.open('/apt/${apt.id}/ledger')),
+                  if (!me.isManager && me.has(AppPerm.residents)) _Item(Icons.group_rounded, context.t('perm_residents'), () => context.open('/apt/${apt.id}/residents')),
+                  if (!me.isManager && me.has(AppPerm.receipts)) _Item(Icons.fact_check_rounded, context.t('perm_receipts'), () => context.open('/apt/${apt.id}/payments')),
+                  if (!me.isManager && me.has(AppPerm.bills)) _Item(Icons.event_repeat_rounded, context.t('perm_bills'), () => context.open('/apt/${apt.id}/recurring')),
+                  if (!me.isManager && me.has(AppPerm.maintenance)) _Item(Icons.build_rounded, context.t('perm_maintenance'), () => context.open('/apt/${apt.id}/maintenance')),
                 ]),
               ],
               const Gap(12),
+              // Search, chats and the assistant are in the top bar / tabs, so not repeated here.
               _Group(children: [
-                _Item(Icons.search_rounded, context.t('search'), () => context.push('/search')),
-                _Item(Icons.forum_rounded, context.t('chats'), () => context.push('/chats')),
-                _Item(Icons.smart_toy_rounded, context.t('assistant'), () => context.push('/assistant')),
-                _Item(Icons.mic_rounded, context.t('voice_command'), () => context.push('/assistant?voice=1')),
-                _Item(Icons.calculate_rounded, context.t('calculator'), () => context.push('/calculator')),
-                _Item(Icons.menu_book_rounded, context.t('guide'), () => context.push('/guide')),
+                _Item(Icons.sos_rounded, context.t('my_location'), () => context.open('/location')),
+                _Item(Icons.local_taxi_rounded, context.t('ride_title'), () => showRideSheet(context)),
+                if (me.isManager) _Item(Icons.share_location_rounded, context.t('people_locations'), () => context.open('/locations')),
+              ]),
+              const Gap(12),
+              _Group(children: [
+                _Item(Icons.mosque_rounded, context.t('reminders'), () => context.open('/reminders')),
+                _Item(Icons.alarm_rounded, context.t('alarms'), () => context.open('/alarms')),
+                _Item(Icons.checklist_rounded, context.t('todo_title'), () => context.open('/todo')),
+                _Item(Icons.calculate_rounded, context.t('calculator'), () => context.open('/calculator')),
+                _Item(Icons.mic_rounded, context.t('voice_command'), () => context.open('/assistant?voice=1')),
+                _Item(Icons.menu_book_rounded, context.t('guide'), () => context.open('/guide')),
               ]),
               const Gap(12),
               _Group(children: [
                 _Item(
                   me.hasPin ? Icons.lock_rounded : Icons.lock_open_rounded,
                   context.t(me.hasPin ? 'pin_on' : 'pin_off'),
-                  () => context.push('/security'),
+                  () => context.open('/security'),
                   color: me.hasPin ? null : const Color(0xFFC0563A),
                 ),
                 _Item(Icons.switch_account_rounded, context.t('switch_user'), () => showSwitchUserSheet(context)),
-                _Item(Icons.palette_rounded, context.t('appearance'), () => context.push('/appearance')),
-                _Item(Icons.groups_rounded, context.t('dev_team'), () => context.push('/developers')),
+                _Item(Icons.palette_rounded, context.t('appearance'), () => context.open('/appearance')),
+                _Item(Icons.groups_rounded, context.t('dev_team'), () => context.open('/developers')),
                 _Item(
                   Icons.translate_rounded,
                   context.isAr ? 'English' : 'العربية',
@@ -132,7 +141,7 @@ class MorePage extends StatelessWidget {
               const Center(child: PoweredBy()),
               Center(
                 child: Text(
-                  'Madunia 3.0 · ${Brand.phone}',
+                  'Madunia 4.0${FaceEngine.included ? '' : ' Lite'} · ${Brand.phone}',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),

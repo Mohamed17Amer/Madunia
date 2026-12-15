@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/records.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/services/ledger_repo.dart';
 import '../../core/services/maintenance_repo.dart';
@@ -122,28 +122,28 @@ class _DashboardState extends State<_Dashboard> {
                       value: Money.format(d.totalOwed),
                       icon: Icons.account_balance_wallet_rounded,
                       color: cs.error,
-                      onTap: () => context.push('$base/residents'),
+                      onTap: () => context.open('$base/residents'),
                     ),
                     StatTile(
                       label: context.t('income_month'),
                       value: Money.format(month.income),
                       icon: Icons.trending_up_rounded,
                       color: const Color(0xFF2E7D6B),
-                      onTap: () => context.push('$base/ledger'),
+                      onTap: () => context.open('$base/ledger'),
                     ),
                     StatTile(
                       label: context.t('expense_month'),
                       value: Money.format(month.expense),
                       icon: Icons.trending_down_rounded,
                       color: const Color(0xFFC0563A),
-                      onTap: () => context.push('$base/ledger'),
+                      onTap: () => context.open('$base/ledger'),
                     ),
                     StatTile(
                       label: context.t('balance'),
                       value: Money.format(all.balance),
                       icon: Icons.savings_rounded,
                       color: const Color(0xFF3B6FB6),
-                      onTap: () => context.push('$base/ledger'),
+                      onTap: () => context.open('$base/ledger'),
                     ),
                   ]),
                   const Gap(12),
@@ -158,7 +158,7 @@ class _DashboardState extends State<_Dashboard> {
                           leading: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD28A1E)),
                           title: Text(context.tf('claims_waiting', {'n': n})),
                           trailing: const Icon(Icons.chevron_left_rounded),
-                          onTap: () => context.push('$base/payments'),
+                          onTap: () => context.open('$base/payments'),
                         ),
                       );
                     },
@@ -176,7 +176,7 @@ class _DashboardState extends State<_Dashboard> {
                             leading: Icon(Icons.build_circle_rounded, color: cs.error),
                             title: Text(context.tf('maint_open_n', {'n': open})),
                             trailing: const Icon(Icons.chevron_left_rounded),
-                            onTap: () => context.push('$base/maintenance'),
+                            onTap: () => context.open('$base/maintenance'),
                           ),
                         ),
                       );
@@ -184,16 +184,16 @@ class _DashboardState extends State<_Dashboard> {
                   ),
                   SectionTitle(context.t('quick_actions')),
                   _Actions(children: [
-                    _Action(Icons.post_add_rounded, context.t('add_bill'), () => context.push('$base/bill/new')),
-                    _Action(Icons.call_split_rounded, context.t('split_bill'), () => context.push('$base/bill/new?split=1')),
-                    _Action(Icons.event_repeat_rounded, context.t('recurring'), () => context.push('$base/recurring')),
-                    _Action(Icons.group_rounded, context.t('residents'), () => context.push('$base/residents')),
+                    _Action(Icons.post_add_rounded, context.t('add_bill'), () => context.open('$base/bill/new')),
+                    _Action(Icons.call_split_rounded, context.t('split_bill'), () => context.open('$base/bill/new?split=1')),
+                    _Action(Icons.event_repeat_rounded, context.t('recurring'), () => context.open('$base/recurring')),
+                    _Action(Icons.group_rounded, context.t('residents'), () => context.open('$base/residents')),
                     _Action(Icons.add_card_rounded, context.t('collect'), () => showCollectSheet(context, d)),
-                    _Action(Icons.receipt_rounded, context.t('receipts'), () => context.push('$base/receipts')),
-                    _Action(Icons.verified_rounded, context.t('payments'), () => context.push('$base/payments')),
-                    _Action(Icons.menu_book_rounded, context.t('ledger'), () => context.push('$base/ledger')),
-                    _Action(Icons.build_rounded, context.t('maintenance'), () => context.push('$base/maintenance')),
-                    _Action(Icons.forum_rounded, context.t('inquiries'), () => context.push('$base/inquiries')),
+                    _Action(Icons.receipt_rounded, context.t('receipts'), () => context.open('$base/receipts')),
+                    _Action(Icons.verified_rounded, context.t('payments'), () => context.open('$base/payments')),
+                    _Action(Icons.menu_book_rounded, context.t('ledger'), () => context.open('$base/ledger')),
+                    _Action(Icons.build_rounded, context.t('maintenance'), () => context.open('$base/maintenance')),
+                    _Action(Icons.forum_rounded, context.t('inquiries'), () => context.open('$base/inquiries')),
                     _Action(Icons.campaign_rounded, context.t('announce'), () => showBroadcastSheet(context, d)),
                     _Action(Icons.notification_important_rounded, context.t('remind_late'), _remindLate),
                     _Action(
@@ -201,17 +201,17 @@ class _DashboardState extends State<_Dashboard> {
                       context.t('run_recurring'),
                       _running ? null : _runRecurring,
                     ),
-                    _Action(Icons.savings_rounded, context.t('deposits'), () => context.push('$base/deposits')),
-                    _Action(Icons.verified_user_rounded, context.t('id_review'), () => context.push('$base/ids')),
-                    _Action(Icons.upload_file_rounded, context.t('import_title'), () => context.push('$base/import')),
-                    _Action(Icons.forum_rounded, context.t('chats'), () => context.push('/chats')),
-                    _Action(Icons.history_rounded, context.t('activity'), () => context.push('$base/activity')),
-                    _Action(Icons.tune_rounded, context.t('apt_settings'), () => context.push('$base/settings')),
+                    _Action(Icons.savings_rounded, context.t('deposits'), () => context.open('$base/deposits')),
+                    _Action(Icons.verified_user_rounded, context.t('id_review'), () => context.open('$base/ids')),
+                    _Action(Icons.upload_file_rounded, context.t('import_title'), () => context.open('$base/import')),
+                    _Action(Icons.share_location_rounded, context.t('people_locations'), () => context.open('/locations')),
+                    _Action(Icons.history_rounded, context.t('activity'), () => context.open('$base/activity')),
+                    _Action(Icons.tune_rounded, context.t('apt_settings'), () => context.open('$base/settings')),
                   ]),
                   SectionTitle(
                     context.t('top_due'),
                     trailing: TextButton(
-                      onPressed: () => context.push('$base/residents'),
+                      onPressed: () => context.open('$base/residents'),
                       child: Text(context.t('see_all')),
                     ),
                   ),
@@ -248,7 +248,7 @@ class _DashboardState extends State<_Dashboard> {
               title: Text(r.displayName),
               subtitle: r.roomLabel.isEmpty ? null : Text(r.roomLabel),
               trailing: MoneyText(r.netDue, colored: true),
-              onTap: () => context.push('$base/resident/${r.id}'),
+              onTap: () => context.open('$base/resident/${r.id}'),
             ),
           ),
         ),

@@ -61,5 +61,7 @@
 	<string>مديونية بتحوّل كلامك لأوامر جوه التطبيق.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>مديونية بتحفظ لقطات الشاشة في الصور.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>مديونية بتستخدم موقعك لمواعيد الصلاة، ولمشاركة موقعك لو وافقت، ولطلب النجدة.</string>
 </dict>
 </plist>

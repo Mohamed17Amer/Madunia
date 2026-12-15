@@ -15,6 +15,7 @@ import '../../features/guide/guide_page.dart';
 import '../../features/importer/import_page.dart';
 import '../../features/inquiries/inquiry_pages.dart';
 import '../../features/ledger/ledger_page.dart';
+import '../../features/location/location_pages.dart';
 import '../../features/maintenance/maintenance_pages.dart';
 import '../../features/manager/activity_page.dart';
 import '../../features/manager/apartment_settings_page.dart';
@@ -32,6 +33,9 @@ import '../../features/search/search_page.dart';
 import '../../features/settings/more_page.dart';
 import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
+import '../../features/tools/alarms_page.dart';
+import '../../features/tools/reminders_page.dart';
+import '../../features/tools/todo_page.dart';
 import '../../features/verify/id_pages.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
@@ -92,6 +96,12 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/guide', builder: (_, _) => const GuidePage()),
       GoRoute(path: '/calculator', builder: (_, _) => const CalculatorPage()),
       GoRoute(path: '/id-card', builder: (_, _) => const IdCardPage()),
+      // v4
+      GoRoute(path: '/reminders', builder: (_, _) => const RemindersPage()),
+      GoRoute(path: '/alarms', builder: (_, _) => const AlarmsPage()),
+      GoRoute(path: '/todo', builder: (_, _) => const TodoPage()),
+      GoRoute(path: '/location', builder: (_, _) => const MyLocationPage()),
+      GoRoute(path: '/locations', builder: (_, _) => const PeopleLocationsPage()),
       GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
       GoRoute(
         path: '/building/:bid',

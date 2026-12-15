@@ -6,6 +6,7 @@ import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/bill_item.dart';
 import '../../core/models/receipt.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/attachments_repo.dart';
 import '../../core/services/receipts_repo.dart';
 import '../../core/utils/dates.dart';
@@ -403,7 +404,7 @@ class _ReceiptsState extends State<_Receipts> {
                                 r.amount,
                                 style: TextStyle(color: r.voided ? cs.outline : const Color(0xFF2E7D6B)),
                               ),
-                              onTap: () => context.push('/apt/${d.apt.id}/receipt/${r.id}'),
+                              onTap: () => context.open('/apt/${d.apt.id}/receipt/${r.id}'),
                             ),
                           ),
                         ),

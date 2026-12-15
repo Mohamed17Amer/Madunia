@@ -5,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apartment_actions.dart';
+import '../common/user_picker.dart';
 
 const _places = PlacesRepo();
 
@@ -81,7 +84,7 @@ class _BuildingsListState extends State<_BuildingsList> {
                               if (b.address.isNotEmpty) b.address,
                             ].join(' · ')),
                             trailing: const Icon(Icons.chevron_left_rounded),
-                            onTap: () => context.push('/building/${b.id}'),
+                            onTap: () => context.open('/building/${b.id}'),
                           ),
                         ),
                       ),
@@ -229,7 +232,7 @@ class _AptCard extends StatelessWidget {
                 ),
               ],
             ),
-            onTap: () => context.push('/apt/${apt.id}'),
+            onTap: () => context.open('/apt/${apt.id}'),
           ),
         );
       },
@@ -308,10 +311,24 @@ class _BuildingEditorState extends State<_BuildingEditor> {
                         selected: _ownerId == o.id,
                         onSelected: (_) => setState(() => _ownerId = o.id),
                       ),
+                    // A new owner is created right here, no need to leave the form.
                     ActionChip(
                       avatar: const Icon(Icons.person_add_rounded, size: 18),
                       label: Text(context.t('new_owner')),
-                      onPressed: () => context.push('/account/new?role=buildingOwner'),
+                      onPressed: () async {
+                        final r = await createPersonInline(context, title: context.t('new_owner'), role: UserRole.buildingOwner);
+                        if (r != null) setState(() => _ownerId = r.$1);
+                      },
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.person_search_rounded, size: 18),
+                      label: Text(context.t('add_existing_person')),
+                      onPressed: () async {
+                        final u = await pickExistingUser(context, title: context.t('building_owner'), where: (u) => !u.isPlatformOwner);
+                        if (u == null) return;
+                        if (!u.isBuildingOwner) await const UsersRepo().update(u.id, {'role': UserRole.buildingOwner.key});
+                        setState(() => _ownerId = u.id);
+                      },
                     ),
                   ],
                 );
@@ -378,17 +395,32 @@ class _AptCreator extends StatefulWidget {
 class _AptCreatorState extends State<_AptCreator> {
   final _name = TextEditingController();
   final _floor = TextEditingController();
-  final _managerUser = TextEditingController();
   final _managerName = TextEditingController();
+  final _managerPhone = TextEditingController();
+  final _resident = TextEditingController();
+  /// none | existing | new
+  String _mgrMode = 'none';
+  AppUser? _existingMgr;
+  bool _mgrLives = true;
+  final List<String> _residents = [];
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_name, _floor, _managerUser, _managerName]) {
+    for (final c in [_name, _floor, _managerName, _managerPhone, _resident]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _addResident() {
+    final n = _resident.text.trim();
+    if (n.isEmpty) return;
+    setState(() {
+      _residents.add(n);
+      _resident.clear();
+    });
   }
 
   Future<void> _create() async {
@@ -402,12 +434,10 @@ class _AptCreatorState extends State<_AptCreator> {
     });
     try {
       const users = UsersRepo();
-      final mgrName = _managerUser.text.trim();
-      if (mgrName.isNotEmpty && await users.isTaken(mgrName)) {
-        if (!mounted) return;
+      if (_mgrMode == 'new' && _managerName.text.trim().isEmpty) {
         setState(() {
           _busy = false;
-          _error = context.t('err_username_taken');
+          _error = context.t('v_required');
         });
         return;
       }
@@ -418,17 +448,38 @@ class _AptCreatorState extends State<_AptCreator> {
         floor: _floor.text,
         address: widget.building.address,
       );
-      if (mgrName.isNotEmpty) {
-        final uid = await users.create(
-          username: mgrName,
-          fullName: _managerName.text,
+      // manager: someone who already has an account, or a new one (auto username)
+      String? mgrId;
+      if (_mgrMode == 'existing' && _existingMgr != null) {
+        mgrId = _existingMgr!.id;
+        await users.update(mgrId, {
+          'apartmentId': id,
+          if (_existingMgr!.role.rank < UserRole.manager.rank) 'role': UserRole.manager.key,
+          'livesHere': _mgrLives,
+        });
+      } else if (_mgrMode == 'new') {
+        mgrId = await users.create(
+          username: await uniqueUsernameFor(_managerName.text),
+          fullName: _managerName.text.trim(),
+          phoneNumber: _managerPhone.text.trim(),
           role: UserRole.manager,
           apartmentId: id,
         );
-        final apt = await _places.getApartment(id);
-        if (apt != null) await _places.setManager(actor: widget.me, apt: apt, userId: uid);
+        if (!_mgrLives) await users.update(mgrId, {'livesHere': false});
       }
-      if (mounted) Navigator.pop(context);
+      if (mgrId != null) {
+        final apt = await _places.getApartment(id);
+        if (apt != null) await _places.setManager(actor: widget.me, apt: apt, userId: mgrId);
+      }
+      // residents typed in the same form
+      for (final n in _residents) {
+        await users.create(username: await uniqueUsernameFor(n), fullName: n, apartmentId: id);
+      }
+      if (!mounted) return;
+      if (_residents.isNotEmpty || mgrId != null) {
+        celebrate(context, context.tf('apt_created_people', {'n': _residents.length + (mgrId == null ? 0 : 1)}));
+      }
+      Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _error = context.t('err_generic'));
     } finally {
@@ -448,13 +499,62 @@ class _AptCreatorState extends State<_AptCreator> {
         const Gap(10),
         TextField(controller: _floor, decoration: InputDecoration(labelText: context.t('floor'))),
         SectionTitle(context.t('first_manager')),
-        TextField(
-          controller: _managerUser,
-          textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: context.t('username'), helperText: context.t('first_manager_hint')),
+        ChoiceRow<String>(
+          values: const ['none', 'existing', 'new'],
+          selected: _mgrMode,
+          label: (v) => context.t('mgr_pick_$v'),
+          onChanged: (v) => setState(() => _mgrMode = v),
         ),
-        const Gap(10),
-        TextField(controller: _managerName, decoration: InputDecoration(labelText: context.t('full_name'))),
+        if (_mgrMode == 'existing') ...[
+          const Gap(8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.person_search_rounded),
+            label: Text(_existingMgr?.displayName ?? context.t('add_existing_person')),
+            onPressed: () async {
+              final u = await pickExistingUser(context, title: context.t('first_manager'), where: (u) => !u.isBuildingOwner);
+              if (u != null) setState(() => _existingMgr = u);
+            },
+          ),
+        ],
+        if (_mgrMode == 'new') ...[
+          const Gap(8),
+          TextField(controller: _managerName, decoration: InputDecoration(labelText: context.t('full_name'))),
+          const Gap(8),
+          TextField(
+            controller: _managerPhone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(labelText: context.t('phone_optional'), helperText: context.t('username_auto_hint')),
+          ),
+        ],
+        if (_mgrMode != 'none')
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _mgrLives,
+            onChanged: (v) => setState(() => _mgrLives = v),
+            title: Text(context.t(_mgrLives ? 'mgr_and_resident' : 'mgr_only')),
+            subtitle: Text(context.t(_mgrLives ? 'mgr_and_resident_hint' : 'mgr_only_hint')),
+          ),
+        SectionTitle(context.t('apt_residents_now')),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _resident,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addResident(),
+                decoration: InputDecoration(labelText: context.t('full_name'), helperText: context.t('username_auto_hint')),
+              ),
+            ),
+            IconButton.filledTonal(icon: const Icon(Icons.add_rounded), onPressed: _addResident),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final n in _residents) InputChip(label: Text(n), onDeleted: () => setState(() => _residents.remove(n))),
+          ],
+        ),
         const Gap(16),
         FormErrorBanner(_error),
         FilledButton(onPressed: _busy ? null : _create, child: Text(context.t('create'))),

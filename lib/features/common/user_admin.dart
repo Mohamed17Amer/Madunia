@@ -102,7 +102,7 @@ Future<bool> showDeleteUserFlow(
         target.apartmentId,
         me,
         choice == 'start' ? 'account_restarted' : 'account_stopped',
-        target.uniqueName,
+        target.displayName,
       );
       if (context.mounted) showSnack(context, context.t('saved'));
       return true;
@@ -127,7 +127,7 @@ Future<bool> showDeleteUserFlow(
       }
     }
     await users.deleteHard(target.id);
-    await const ActivityRepo().log(aptId, me, 'resident_deleted', target.uniqueName);
+    await const ActivityRepo().log(aptId, me, 'resident_deleted', target.displayName);
     if (context.mounted) showSnack(context, context.t('user_deleted'));
     return true;
   } catch (_) {

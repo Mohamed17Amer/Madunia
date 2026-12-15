@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/activity_repo.dart';
 import '../../core/services/attachments_repo.dart';
 import '../../core/services/notifications_repo.dart';
@@ -88,7 +89,7 @@ class _IdCardPageState extends State<IdCardPage> {
         'idNote': '',
         'idSubmittedAt': FieldValue.serverTimestamp(),
       });
-      await const ActivityRepo().log(_me.apartmentId, _me, 'id_submitted', _me.uniqueName);
+      await const ActivityRepo().log(_me.apartmentId, _me, 'id_submitted', _me.displayName);
       if (!mounted) return;
       showSnack(context, context.t('id_sent'));
       context.pop();
@@ -298,7 +299,7 @@ class IdReviewPage extends StatelessWidget {
       'idReviewedBy': d.me.displayName,
       'idReviewedAt': FieldValue.serverTimestamp(),
     });
-    await const ActivityRepo().log(d.apt.id, d.me, ok ? 'id_verified' : 'id_rejected', r.uniqueName);
+    await const ActivityRepo().log(d.apt.id, d.me, ok ? 'id_verified' : 'id_rejected', r.displayName);
     if (!context.mounted) return;
     await const NotificationsRepo().send(
       userIds: {r.id},
@@ -334,7 +335,7 @@ class IdGate extends StatelessWidget {
             FilledButton.icon(
               icon: const Icon(Icons.upload_rounded),
               label: Text(context.t('id_submit')),
-              onPressed: () => context.push('/id-card'),
+              onPressed: () => context.open('/id-card'),
             ),
           ],
         ),

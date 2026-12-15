@@ -3,11 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/developer.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/developers_repo.dart';
 import '../../core/session/session_cubit.dart';
@@ -79,7 +79,7 @@ class _DevelopersPageState extends State<DevelopersPage> {
             IconButton(
               tooltip: context.t('dev_manage'),
               icon: const Icon(Icons.edit_rounded),
-              onPressed: () => context.push('/developers/manage'),
+              onPressed: () => context.open('/developers/manage'),
             ),
           const ShotButton(name: 'dev_team'),
         ],

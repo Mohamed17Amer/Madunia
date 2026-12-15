@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/bill_item.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/session/perms.dart';
 import '../../core/utils/money.dart';
@@ -120,7 +120,7 @@ class _HomeState extends State<_Home> {
                       value: context.t('request_short'),
                       icon: Icons.build_rounded,
                       color: const Color(0xFFC0563A),
-                      onTap: () => context.push('$base/maintenance'),
+                      onTap: () => context.open('$base/maintenance'),
                     ),
                     if (Perms.canSeeLedger(d.me, d.apt))
                       StatTile(
@@ -128,21 +128,21 @@ class _HomeState extends State<_Home> {
                         value: context.t('apt_money'),
                         icon: Icons.menu_book_rounded,
                         color: const Color(0xFF3B6FB6),
-                        onTap: () => context.push('$base/ledger'),
+                        onTap: () => context.open('$base/ledger'),
                       ),
                     StatTile(
                       label: context.t('rules'),
                       value: context.t('rules_short'),
                       icon: Icons.rule_rounded,
                       color: const Color(0xFF8E4FB5),
-                      onTap: () => context.push('$base/rules'),
+                      onTap: () => context.open('$base/rules'),
                     ),
                     StatTile(
                       label: context.t('profile'),
                       value: '${(me.profileCompletion * 100).round()}%',
                       icon: Icons.badge_rounded,
                       color: const Color(0xFFD28A1E),
-                      onTap: () => context.push('/profile'),
+                      onTap: () => context.open('/profile'),
                     ),
                   ]),
                   if (due.isNotEmpty) ...[

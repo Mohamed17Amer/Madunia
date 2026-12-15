@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/widgets/ui.dart';
 import 'user_picker.dart';
@@ -81,12 +81,12 @@ Future<void> showApartmentActions(
         if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
       }
     case 'resident':
-      context.push('/apt/${apt.id}/resident/new');
+      context.open('/apt/${apt.id}/resident/new');
     case 'existing':
       await addExistingToApartment(context, me: me, apt: apt);
     case 'open':
-      context.push('/apt/${apt.id}');
+      context.open('/apt/${apt.id}');
     case 'settings':
-      context.push('/apt/${apt.id}/settings');
+      context.open('/apt/${apt.id}/settings');
   }
 }

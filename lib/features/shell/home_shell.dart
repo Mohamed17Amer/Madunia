@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/app_user.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/demo_service.dart';
 import '../../core/session/prefs.dart';
 import '../../core/session/session_cubit.dart';
@@ -24,6 +24,7 @@ import '../platform/platform_pages.dart';
 import '../resident/resident_home_page.dart';
 import '../settings/more_page.dart';
 import '../verify/id_pages.dart';
+import 'background_services.dart';
 
 class _Tab {
   final IconData icon;
@@ -70,7 +71,19 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowIntro());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _maybeShowIntro();
+      if (!mounted) return;
+      final me = context.read<SessionCubit>().state.user;
+      if (me != null) await BackgroundServices.instance.start(context, me);
+    });
+  }
+
+  @override
+  void dispose() {
+    // signed out / switched: stop phone notifications for this account
+    BackgroundServices.instance.stop();
+    super.dispose();
   }
 
   /// Short role-based tips, shown once per device.
@@ -193,7 +206,7 @@ class _HomeShellState extends State<HomeShell> {
     // National ID: banner while the 10 days run, the app pauses after that.
     final Widget body1 = me.idOverdue ? IdGate(user: me) : body;
     final idBar = me.idMissing && !me.idOverdue
-        ? IdStatusCard(user: me, onTap: () => context.push('/id-card'))
+        ? IdStatusCard(user: me, onTap: () => context.open('/id-card'))
         : null;
 
     // Managers and owners hold everyone's money data: nudge them to lock it.
@@ -240,7 +253,7 @@ class _HomeShellState extends State<HomeShell> {
                   dense: true,
                   leading: const Icon(Icons.lock_open_rounded),
                   title: Text(context.t('pin_nudge')),
-                  onTap: () => context.push('/security'),
+                  onTap: () => context.open('/security'),
                   trailing: IconButton(
                     tooltip: context.t('later'),
                     icon: const Icon(Icons.close_rounded),
@@ -269,14 +282,14 @@ class _HomeShellState extends State<HomeShell> {
             IconButton(
               tooltip: context.t('search'),
               icon: const Icon(Icons.search_rounded),
-              onPressed: () => context.push('/search'),
+              onPressed: () => context.open('/search'),
             ),
             IconButton(
               tooltip: context.t('assistant'),
               icon: const Icon(Icons.smart_toy_outlined),
-              onPressed: () => context.push('/assistant'),
+              onPressed: () => context.open('/assistant'),
             ),
-            NotificationBell(onTap: () => context.push('/notifications')),
+            NotificationBell(onTap: () => context.open('/notifications')),
             IconButton(
               tooltip: context.t('refresh'),
               icon: const Icon(Icons.refresh_rounded),
