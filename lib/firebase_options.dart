@@ -60,13 +60,12 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDWNDt_BvkTJzT-2nOSraSKnOoZ68AUduk',
-    appId: '1:787622730324:ios:63e6982cba9fc0bcc5ebc1',
+    appId: '1:787622730324:ios:9ccad8abeef3c04cc5ebc1',
     messagingSenderId: '787622730324',
     projectId: 'mdunia-4de29',
     storageBucket: 'mdunia-4de29.firebasestorage.app',
-    iosBundleId: 'com.amerandmannonaapps.madunia', // run `flutterfire configure` to register the iOS app with this id
+    iosBundleId: 'com.amerandmannonaapps.madunia',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyDWNDt_BvkTJzT-2nOSraSKnOoZ68AUduk',
     appId: '1:787622730324:ios:63e6982cba9fc0bcc5ebc1',
