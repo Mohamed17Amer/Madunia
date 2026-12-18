@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/firebase/fast.dart';
 import '../../core/firebase/refs.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
@@ -7,8 +8,10 @@ import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/router/nav.dart';
 import '../../core/services/activity_repo.dart';
+import '../../core/services/places_repo.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/utils/arabic.dart';
+import '../../core/utils/launch.dart';
 import '../../core/utils/usernames.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/ui.dart';
@@ -108,6 +111,12 @@ Future<void> showAddResidentChoice(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
+            leading: const Icon(Icons.bolt_rounded),
+            title: Text(context.t('quick_add_people')),
+            subtitle: Text(context.t('quick_add_people_hint')),
+            onTap: () => Navigator.pop(context, 'quick'),
+          ),
+          ListTile(
             leading: const Icon(Icons.person_add_alt_1_rounded),
             title: Text(context.t('add_new_person')),
             subtitle: Text(context.t('add_new_person_hint')),
@@ -124,6 +133,10 @@ Future<void> showAddResidentChoice(
     ),
   );
   if (!context.mounted || choice == null) return;
+  if (choice == 'quick') {
+    await quickAddPeople(context, me: me, apt: apt);
+    return;
+  }
   if (choice == 'new') {
     context.open('/apt/${apt.id}/resident/new');
     return;
@@ -168,14 +181,13 @@ Future<void> addExistingToApartment(
   }
 }
 
-/// Makes a unique username from a name (name + 3 random characters).
+/// Makes a unique username from a name (name + random characters).
+/// One quick check (server, or the device cache when the network is slow);
+/// with 4 random characters a clash is practically impossible anyway.
 Future<String> uniqueUsernameFor(String name) async {
-  var u = '';
-  for (var i = 0; i < 8; i++) {
-    u = Usernames.make(name, Usernames.suffix());
-    if (!await const UsersRepo().isTaken(u)) return u;
-  }
-  return Usernames.make(name, Usernames.suffix(5));
+  final u = Usernames.make(name, Usernames.suffix(4));
+  if (!await const UsersRepo().isTaken(u)) return u;
+  return Usernames.make(name, Usernames.suffix(6));
 }
 
 /// Creates a person right here (name + phone, the username is automatic),
@@ -250,4 +262,117 @@ Future<(String, String)?> createPersonInline(
       ),
     ),
   );
+}
+
+
+/// Add several people to [apt] without leaving the sheet: name, phone and
+/// role (resident / manager) — "save & add another" keeps it open.
+/// Nothing waits for the network (saved locally, syncs by itself).
+Future<void> quickAddPeople(BuildContext context, {required AppUser me, required Apartment apt}) async {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+  var manager = false;
+  var managerAway = false;
+  final added = <String>[];
+  String? error;
+  final canManager = me.role.rank > UserRole.manager.rank || me.isManager;
+  await showAppSheet<void>(
+    context,
+    StatefulBuilder(
+      builder: (context, set) {
+        Future<void> save({required bool again}) async {
+          if (name.text.trim().isEmpty) {
+            set(() => error = context.t('v_required'));
+            return;
+          }
+          final username = Usernames.make(name.text, Usernames.suffix(4));
+          final ref = Refs.usersCol().doc();
+          final asManager = manager && canManager;
+          await Fast.commit(ref.set(UsersRepo.newUserFields(
+            username: username,
+            fullName: name.text,
+            phoneNumber: phone.text,
+            role: asManager ? UserRole.manager : UserRole.resident,
+            apartmentId: apt.id,
+            livesHere: !(asManager && managerAway),
+          )));
+          if (asManager) {
+            await const PlacesRepo().setManager(actor: me, apt: apt, userId: ref.id);
+          }
+          await const ActivityRepo().log(apt.id, me, 'resident_added', name.text.trim());
+          added.add('${name.text.trim()}: $username');
+          if (!context.mounted) return;
+          showSnack(context, context.tf('person_created', {'name': name.text.trim(), 'user': username}));
+          if (again) {
+            set(() {
+              name.clear();
+              phone.clear();
+              manager = false;
+              managerAway = false;
+              error = null;
+            });
+          } else {
+            Navigator.pop(context);
+          }
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.tf('quick_add_to', {'apt': apt.name}), style: Theme.of(context).textTheme.titleLarge),
+              if (added.isNotEmpty) ...[
+                const Gap(6),
+                Text(context.tf('quick_added_n', {'n': added.length}), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+              ],
+              const Gap(10),
+              TextField(controller: name, autofocus: true, decoration: InputDecoration(labelText: context.t('full_name'))),
+              const Gap(8),
+              TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(labelText: context.t('phone_optional'), helperText: context.t('username_auto_hint')),
+              ),
+              if (canManager) ...[
+                const Gap(8),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    ChoiceChip(label: Text(context.t('qs_role_resident')), selected: !manager, onSelected: (_) => set(() => manager = false)),
+                    ChoiceChip(label: Text(context.t('qs_role_manager')), selected: manager && !managerAway, onSelected: (_) => set(() { manager = true; managerAway = false; })),
+                    ChoiceChip(label: Text(context.t('qs_role_managerAway')), selected: manager && managerAway, onSelected: (_) => set(() { manager = true; managerAway = true; })),
+                  ],
+                ),
+              ],
+              FormErrorBanner(error),
+              const Gap(10),
+              Row(
+                children: [
+                  Expanded(child: OutlinedButton(onPressed: () => save(again: true), child: Text(context.t('save_add_another')))),
+                  const Gap(8),
+                  Expanded(child: FilledButton(onPressed: () => save(again: false), child: Text(context.t('save')))),
+                ],
+              ),
+              if (added.isNotEmpty)
+                TextButton.icon(
+                  icon: const Icon(Icons.copy_all_rounded),
+                  label: Text(context.t('copy_usernames')),
+                  onPressed: () async {
+                    await Launch.copy(added.join('\n'));
+                    if (context.mounted) showSnack(context, context.t('copied'));
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    name.dispose();
+    phone.dispose();
+  });
 }

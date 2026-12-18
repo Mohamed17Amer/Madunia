@@ -11,7 +11,10 @@ import 'activity_repo.dart';
 /// Result codes of PIN operations (also l10n keys).
 class PinError implements Exception {
   final String key;
-  const PinError(this.key);
+  /// Firebase's own error code (shown next to the message so a setup
+  /// problem can be told apart: operation-not-allowed vs admin-restricted-operation ...).
+  final String code;
+  const PinError(this.key, [this.code = '']);
   @override
   String toString() => key;
 }
@@ -87,7 +90,7 @@ class AuthService {
         password: _password(u.id, pin),
       );
     } on FirebaseAuthException catch (e) {
-      throw PinError(_map(e.code));
+      throw PinError(_map(e.code), e.code);
     }
   }
 
@@ -110,8 +113,21 @@ class AuthService {
       // A previous attempt may have created the account but not saved the flag.
       if (e.code == 'email-already-in-use' || e.code == 'credential-already-in-use') {
         await signInWithPin(u, pin);
+      } else if (e.code == 'admin-restricted-operation' || e.code == 'operation-not-allowed') {
+        // Linking the anonymous session can be refused by the project's
+        // settings: try a plain email/password account before giving up.
+        try {
+          await _auth.signOut();
+          await _auth.createUserWithEmailAndPassword(email: email, password: password);
+        } on FirebaseAuthException catch (e2) {
+          if (e2.code == 'email-already-in-use') {
+            await signInWithPin(u, pin);
+          } else {
+            throw PinError(_map(e2.code), e2.code);
+          }
+        }
       } else {
-        throw PinError(_map(e.code));
+        throw PinError(_map(e.code), e.code);
       }
     }
     await Refs.user(u.id).set({
@@ -139,7 +155,7 @@ class AuthService {
       );
       await user.updatePassword(_password(u.id, newPin));
     } on FirebaseAuthException catch (e) {
-      throw PinError(_map(e.code));
+      throw PinError(_map(e.code), e.code);
     }
     await _activity.log(u.apartmentId, u, 'pin_changed', u.displayName);
   }

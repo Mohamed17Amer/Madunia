@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAiCs8kS5lAZ4HMJzw_kwpFhnsYnX39ynw',
-    appId: '1:787622730324:android:88ca53bffdbd1d3fc5ebc1',
+    appId: '1:787622730324:android:0b369d767093eafec5ebc1', // com.amerandmannonaapps.madunia
     messagingSenderId: '787622730324',
     projectId: 'mdunia-4de29',
     storageBucket: 'mdunia-4de29.firebasestorage.app',
@@ -64,7 +64,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '787622730324',
     projectId: 'mdunia-4de29',
     storageBucket: 'mdunia-4de29.firebasestorage.app',
-    iosBundleId: 'com.example.madunia',
+    iosBundleId: 'com.amerandmannonaapps.madunia', // run `flutterfire configure` to register the iOS app with this id
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -73,7 +73,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '787622730324',
     projectId: 'mdunia-4de29',
     storageBucket: 'mdunia-4de29.firebasestorage.app',
-    iosBundleId: 'com.example.madunia',
+    iosBundleId: 'com.amerandmannonaapps.madunia', // run `flutterfire configure` to register the iOS app with this id
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

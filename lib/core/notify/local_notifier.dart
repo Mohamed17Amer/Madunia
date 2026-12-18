@@ -3,13 +3,16 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../sounds/tones.dart';
+
 /// Sound / importance groups. Each is an Android channel.
 enum NotifyChannel {
   general('madunia_general', 'Madunia', null),
   daily('madunia_daily', 'Daily message', null),
   prayer('madunia_prayer', 'Prayer times', 'prayer_chime'),
   alarm('madunia_alarm', 'Alarms', 'alarm_tone'),
-  todo('madunia_todo', 'To-do reminders', null);
+  todo('madunia_todo', 'To-do reminders', null),
+  salawat('madunia_salawat', 'Salawat reminder', null);
 
   final String id;
   final String name;
@@ -26,6 +29,8 @@ class NotifyIds {
   static const alarm = 4000; // + alarm index * 10 + weekday
   static const todo = 6000; // + hash % 3000
   static const live = 9000; // in-app notifications shown on the phone
+  static const salawat = 10000; // "صلِّ على محمد" every N minutes, up to 11999
+  static const salawatEnd = 12000;
 }
 
 /// Notifications on the phone itself (shown even when the app is closed for
@@ -49,7 +54,7 @@ class LocalNotifier {
     tz.setLocalLocation(_guessLocation());
     await _plugin.initialize(
       const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_stat_madunia'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -89,13 +94,23 @@ class LocalNotifier {
     return await ios?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
   }
 
-  NotificationDetails _details(NotifyChannel c, {String? body}) {
-    final sound = c.sound == null ? null : RawResourceAndroidNotificationSound(c.sound!);
+  NotificationDetails _details(NotifyChannel c, {String? body, Tone? tone}) {
+    AndroidNotificationSound? sound = c.sound == null ? null : RawResourceAndroidNotificationSound(c.sound!);
+    var id = c.id, name = c.name;
+    if (tone != null) {
+      // a channel's sound can't change later, so the id carries the tone
+      id = '${c.id}_${tone.channelKey}';
+      name = '${c.name} · ${tone.custom ? tone.label : tone.id}';
+      sound = switch (tone.kind) {
+        'raw' => RawResourceAndroidNotificationSound(tone.value),
+        'uri' => UriAndroidNotificationSound(tone.value),
+        _ => null,
+      };
+    }
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        // a channel's sound can't change later, so the id carries the sound
-        c.id,
-        c.name,
+        id,
+        name,
         importance: c == NotifyChannel.daily ? Importance.defaultImportance : Importance.high,
         priority: c == NotifyChannel.daily ? Priority.defaultPriority : Priority.high,
         sound: sound,
@@ -108,10 +123,10 @@ class LocalNotifier {
     );
   }
 
-  Future<void> show(int id, String title, String body, {NotifyChannel channel = NotifyChannel.general, String? payload}) async {
+  Future<void> show(int id, String title, String body, {NotifyChannel channel = NotifyChannel.general, String? payload, Tone? tone}) async {
     if (!supported) return;
     await init();
-    await _plugin.show(id, title, body, _details(channel, body: body), payload: payload);
+    await _plugin.show(id, title, body, _details(channel, body: body, tone: tone), payload: payload);
   }
 
   /// One notification at [when] (local time). Past times are ignored.
@@ -123,6 +138,7 @@ class LocalNotifier {
     NotifyChannel channel = NotifyChannel.general,
     String? payload,
     DateTimeComponents? repeat,
+    Tone? tone,
   }) async {
     if (!supported) return;
     await init();
@@ -133,7 +149,7 @@ class LocalNotifier {
       title,
       body,
       at,
-      _details(channel, body: body),
+      _details(channel, body: body, tone: tone),
       androidScheduleMode: mode,
       matchDateTimeComponents: repeat,
       payload: payload,

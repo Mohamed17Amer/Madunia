@@ -44,3 +44,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /pubspec_overrides.yaml
+
+# Release signing (never commit)
+android/key.properties
+*.jks
+*.keystore

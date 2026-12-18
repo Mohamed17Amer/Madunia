@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../../core/reminders/reminder_settings.dart';
 import '../../core/reminders/reminder_texts.dart';
 import '../../core/router/nav.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/sounds/tones.dart';
 import '../location/location_pages.dart';
 
 /// Everything that runs quietly once someone is signed in: phone
@@ -29,6 +31,16 @@ class BackgroundServices {
   Future<void> start(BuildContext context, AppUser me) async {
     if (_uid == me.id) return;
     _uid = me.id;
+    // each profile on this phone keeps its own tones
+    Tones.uid = me.id;
+    // crash reports show which account hit the problem (id only, no name)
+    if (LocalNotifier.supported) {
+      try {
+        await FirebaseCrashlytics.instance.setUserIdentifier(me.id);
+      } catch (e) {
+        if (kDebugMode) debugPrint('crashlytics user: $e');
+      }
+    }
     final router = GoRouter.of(context);
     final session = context.read<SessionCubit>();
     final texts = reminderTexts(context);

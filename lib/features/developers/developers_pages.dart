@@ -17,6 +17,7 @@ import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_picker.dart';
+import 'projects_pages.dart';
 
 const _repo = DevelopersRepo();
 
@@ -121,6 +122,9 @@ class _DevelopersPageState extends State<DevelopersPage> {
                               children: [for (final d in list.where((d) => d.team == team)) _FlipCard(dev: d)],
                             ),
                           ],
+                          const Gap(24),
+                          // Our work: projects with photos, links and contact.
+                          const ProjectsStrip(),
                           const Gap(20),
                           const PoweredBy(),
                         ],

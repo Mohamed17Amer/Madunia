@@ -71,7 +71,7 @@ class _SecurityPageState extends State<SecurityPage> {
       setState(() => _bioOn = ok);
       showSnack(context, ok ? okMsg : failMsg, error: !ok);
     } on PinError catch (e) {
-      if (mounted) showSnack(context, context.t(e.key), error: true);
+      if (mounted) showSnack(context, e.code.isEmpty ? context.t(e.key) : '${context.t(e.key)} [${e.code}]', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -95,7 +95,7 @@ class _SecurityPageState extends State<SecurityPage> {
       try {
         await _auth.signInWithPin(me, pin);
       } on PinError catch (e) {
-        if (mounted) showSnack(context, context.t(e.key), error: true);
+        if (mounted) showSnack(context, e.code.isEmpty ? context.t(e.key) : '${context.t(e.key)} [${e.code}]', error: true);
         return;
       }
     }
@@ -114,7 +114,7 @@ class _SecurityPageState extends State<SecurityPage> {
       await job();
       if (mounted) showSnack(context, context.t(okKey));
     } on PinError catch (e) {
-      if (mounted) showSnack(context, context.t(e.key), error: true);
+      if (mounted) showSnack(context, e.code.isEmpty ? context.t(e.key) : '${context.t(e.key)} [${e.code}]', error: true);
     } catch (_) {
       if (mounted) showSnack(context, context.t('err_generic'), error: true);
     } finally {

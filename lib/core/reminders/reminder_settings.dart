@@ -46,6 +46,11 @@ class ReminderSettings {
   final String place;
   final List<Alarm> alarms;
   final bool phoneNotifications;
+  /// "صلِّ على محمد ﷺ" every [salawatEvery] minutes between the two hours.
+  final bool salawatOn;
+  final int salawatEvery;
+  final int salawatFrom;
+  final int salawatTo;
 
   const ReminderSettings({
     this.dailyOn = true,
@@ -59,6 +64,10 @@ class ReminderSettings {
     this.place = '',
     this.alarms = const [],
     this.phoneNotifications = true,
+    this.salawatOn = false,
+    this.salawatEvery = 20,
+    this.salawatFrom = 8,
+    this.salawatTo = 23,
   });
 
   PrayerTimes get calculator => lat == null || lng == null ? PrayerTimes.cairo : PrayerTimes(lat: lat!, lng: lng!);
@@ -75,6 +84,10 @@ class ReminderSettings {
     String? place,
     List<Alarm>? alarms,
     bool? phoneNotifications,
+    bool? salawatOn,
+    int? salawatEvery,
+    int? salawatFrom,
+    int? salawatTo,
   }) => ReminderSettings(
     dailyOn: dailyOn ?? this.dailyOn,
     dailyHour: dailyHour ?? this.dailyHour,
@@ -87,6 +100,10 @@ class ReminderSettings {
     place: place ?? this.place,
     alarms: alarms ?? this.alarms,
     phoneNotifications: phoneNotifications ?? this.phoneNotifications,
+    salawatOn: salawatOn ?? this.salawatOn,
+    salawatEvery: salawatEvery ?? this.salawatEvery,
+    salawatFrom: salawatFrom ?? this.salawatFrom,
+    salawatTo: salawatTo ?? this.salawatTo,
   );
 
   Map<String, dynamic> toJson() => {
@@ -101,6 +118,10 @@ class ReminderSettings {
     'place': place,
     'alarms': alarms.map((a) => a.toJson()).toList(),
     'phone': phoneNotifications,
+    'salawatOn': salawatOn,
+    'salawatEvery': salawatEvery,
+    'salawatFrom': salawatFrom,
+    'salawatTo': salawatTo,
   };
 
   factory ReminderSettings.fromJson(Map<String, dynamic> j) {
@@ -120,6 +141,10 @@ class ReminderSettings {
       place: j['place'] as String? ?? '',
       alarms: ((j['alarms'] as List?) ?? const []).map((e) => Alarm.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       phoneNotifications: j['phone'] as bool? ?? true,
+      salawatOn: j['salawatOn'] as bool? ?? false,
+      salawatEvery: (j['salawatEvery'] as num?)?.toInt() ?? 20,
+      salawatFrom: (j['salawatFrom'] as num?)?.toInt() ?? 8,
+      salawatTo: (j['salawatTo'] as num?)?.toInt() ?? 23,
     );
   }
 }

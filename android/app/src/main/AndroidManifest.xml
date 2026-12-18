@@ -65,6 +65,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Custom notification sounds (Android 7-9): the system UI reads them from here. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.sounds"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/madunia_sound_paths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

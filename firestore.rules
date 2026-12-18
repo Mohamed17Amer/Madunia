@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Madunia - stage 1 rules.
+// Madunia - stage 1 rules + team portfolio (public read, admin-only write).
 // Publish ONLY after:
 //   1) Authentication > Sign-in method: enable "Anonymous" and "Email/Password".
 //   2) Everyone uses the new Madunia v2 AND the updated madunia_admin
@@ -12,6 +12,35 @@ service cloud.firestore {
 
     function signedIn() {
       return request.auth != null;
+    }
+
+    // Portfolio admins: Firebase Auth email/password accounts whose email has
+    // a doc in portfolio_admins/{email} (create it from the Firebase Console).
+    function portfolioAdmin() {
+      return signedIn() && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/portfolio_admins/$(request.auth.token.email.lower()));
+    }
+
+    // ---- Team portfolio (amm-team site + Madunia "dev team" page) ----
+    // Anyone can read (the portfolio is public). developers: written by the
+    // portal (portfolio admins) AND the Madunia in-app dev-team editor (any app
+    // session). Projects: portal + Madunia app too. Settings: portfolio admins only.
+    match /developers/{id} {
+      allow read: if true;
+      allow write: if portfolioAdmin() || signedIn(); // portal + Madunia in-app editor
+    }
+    match /portfolio_projects/{id} {
+      allow read: if true;
+      allow write: if portfolioAdmin() || signedIn(); // portal + Madunia "our work" editor
+    }
+    match /portfolio/{doc} {
+      allow read: if true;
+      allow write: if portfolioAdmin();
+    }
+    match /portfolio_admins/{email} {
+      allow read: if signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() == email;
+      allow write: if false; // Console only
     }
 
     // users/{id}: `authUid` links a user to its PIN account. Nobody may point
@@ -32,10 +61,11 @@ service cloud.firestore {
 
     // Everything else (apartments, buildings, monthlyDebits, notifications,
     // attachments, system, platform): any app session.
-    // `users` is excluded here on purpose: rules are OR-ed, and a catch-all
-    // would cancel the authUid check above.
+    // `users` and the portfolio collections are excluded on purpose: rules are
+    // OR-ed, and a catch-all would cancel the stricter checks above.
     match /{collection}/{rest=**} {
-      allow read, write: if signedIn() && collection != 'users';
+      allow read, write: if signedIn()
+        && !(collection in ['users', 'developers', 'portfolio_projects', 'portfolio', 'portfolio_admins']);
     }
   }
 }

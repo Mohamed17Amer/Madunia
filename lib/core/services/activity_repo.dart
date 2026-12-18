@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../firebase/fast.dart';
 import '../firebase/refs.dart';
 import '../models/app_user.dart';
 import '../models/records.dart';
@@ -15,18 +16,18 @@ class ActivityRepo {
     String details = '',
   ]) async {
     if (apartmentId == null || apartmentId.isEmpty) return;
-    try {
-      await Refs.activityCol(apartmentId).add({
-        'actorId': actor.id,
-        'actorName': actor.displayName,
-        'action': action,
-        'details': details,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {
-      // Logging is best-effort.
-    }
+    // Best-effort and never awaited: a log line must not hold up the action
+    // (on a weak network `await add()` waits for the server).
+    Fast.bg(Refs.activityCol(apartmentId).doc().set(entry(actor, action, details)));
   }
+
+  static Map<String, dynamic> entry(AppUser actor, String action, String details) => {
+    'actorId': actor.id,
+    'actorName': actor.displayName,
+    'action': action,
+    'details': details,
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 
   Stream<List<ActivityEntry>> watch(String apartmentId, {int limit = 200}) {
     return Refs.activityCol(apartmentId)

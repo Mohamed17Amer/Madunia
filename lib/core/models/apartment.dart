@@ -1,18 +1,50 @@
 import '../firebase/refs.dart';
 
+/// One extra way to pay that the manager adds (Fawry, bank app, Telda,
+/// another wallet ...). [kind]: link | ussd | phone | copy.
+class PayMethod {
+  final String id;
+  final String label;
+  final String kind;
+  /// link: URL · ussd: code with {n} (number) and {a} (amount) · phone / copy: the text
+  final String value;
+  /// link only: open inside Madunia instead of the other app / browser.
+  final bool inside;
+  const PayMethod({required this.id, required this.label, this.kind = 'link', this.value = '', this.inside = false});
+
+  factory PayMethod.fromMap(Map<String, dynamic> m) => PayMethod(
+    id: F.str(m['id']),
+    label: F.str(m['label']),
+    kind: F.str(m['kind']).isEmpty ? 'link' : F.str(m['kind']),
+    value: F.str(m['value']),
+    inside: m['inside'] == true,
+  );
+
+  Map<String, dynamic> toMap() => {'id': id, 'label': label.trim(), 'kind': kind, 'value': value.trim(), 'inside': inside};
+}
+
 class PaymentInfo {
   final String instapayHandle; // e.g. name@instapay
   final String instapayLink; // e.g. https://ipn.eg/S/...
   final String walletNumber;
   final String walletName; // Vodafone Cash, Orange Cash, ...
+  /// Dial code for the wallet with {n} = number and {a} = amount,
+  /// e.g. Vodafone Cash "*9*7*{n}*{a}#". Empty = no dial button.
+  final String walletUssd;
   final String cashNote; // where / when to hand cash
+  /// Open the InstaPay link inside Madunia instead of the InstaPay app.
+  final bool instapayInside;
+  final List<PayMethod> extras;
 
   const PaymentInfo({
     this.instapayHandle = '',
     this.instapayLink = '',
     this.walletNumber = '',
     this.walletName = '',
+    this.walletUssd = '',
     this.cashNote = '',
+    this.instapayInside = false,
+    this.extras = const [],
   });
 
   factory PaymentInfo.fromMap(Map<String, dynamic> m) => PaymentInfo(
@@ -20,7 +52,13 @@ class PaymentInfo {
     instapayLink: F.str(m['instapayLink']),
     walletNumber: F.str(m['walletNumber']),
     walletName: F.str(m['walletName']),
+    walletUssd: F.str(m['walletUssd']),
     cashNote: F.str(m['cashNote']),
+    instapayInside: m['instapayInside'] == true,
+    extras: [
+      for (final e in (m['extras'] as List? ?? const []))
+        if (e is Map) PayMethod.fromMap(Map<String, dynamic>.from(e)),
+    ],
   );
 
   Map<String, dynamic> toMap() => {
@@ -28,12 +66,26 @@ class PaymentInfo {
     'instapayLink': instapayLink.trim(),
     'walletNumber': walletNumber.trim(),
     'walletName': walletName.trim(),
+    'walletUssd': walletUssd.trim(),
     'cashNote': cashNote.trim(),
+    'instapayInside': instapayInside,
+    'extras': extras.where((e) => e.label.trim().isNotEmpty).map((e) => e.toMap()).toList(),
   };
 
   bool get hasInstapay =>
       instapayHandle.trim().isNotEmpty || instapayLink.trim().isNotEmpty;
   bool get hasWallet => walletNumber.trim().isNotEmpty;
+
+  /// Ready-made dial codes the manager can pick (editable).
+  static const ussdPresets = <String, String>{
+    'Vodafone Cash': '*9*7*{n}*{a}#',
+  };
+
+  /// [template] with the number and amount filled in.
+  static String fillUssd(String template, {String number = '', double? amount}) {
+    final a = amount == null ? '' : (amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2));
+    return template.replaceAll('{n}', number.replaceAll(RegExp(r'[^0-9]'), '')).replaceAll('{a}', a);
+  }
 }
 
 /// `apartments/{id}`

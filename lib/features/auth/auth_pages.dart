@@ -20,34 +20,22 @@ import '../../core/widgets/ui.dart';
 import 'face_login.dart';
 import 'pin_widgets.dart';
 
-/// Brand mark drawn in code (no image files needed).
+/// The app logo — the very same picture as the launcher icon and the web
+/// tab icon (all made by tool/make_icons.py).
 class BrandMark extends StatelessWidget {
   final double size;
   const BrandMark({super.key, this.size = 76});
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: cs.primary,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10))],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.home_rounded, color: cs.onPrimary, size: size * 0.6),
-          Positioned(
-            bottom: size * 0.22,
-            child: Icon(Icons.payments_rounded, color: cs.primary, size: size * 0.22),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(size * 0.3),
+      boxShadow: [BoxShadow(color: const Color(0xFF0B6B59).withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10))],
+    ),
+    child: Image.asset('assets/images/app_logo.png', width: size, height: size, filterQuality: FilterQuality.medium),
+  );
 }
 
 class SplashPage extends StatelessWidget {

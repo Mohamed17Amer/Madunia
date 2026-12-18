@@ -32,11 +32,22 @@ class Launch {
   static Future<bool> email(String to) =>
       launchUrl(Uri(scheme: 'mailto', path: to.trim()));
 
-  static Future<bool> url(String url) {
+  static Future<bool> url(String url, {bool inside = false}) async {
     var u = url.trim();
-    if (!u.startsWith('http')) u = 'https://$u';
-    return launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+    if (!u.contains('://')) u = 'https://$u';
+    final uri = Uri.parse(u);
+    if (inside && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      // Inside Madunia (Custom Tab / Safari view); falls back to the browser.
+      try {
+        if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return true;
+      } catch (_) {}
+    }
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
+
+  /// Opens the phone dialer with a code such as *9*7*010...*50#
+  /// (# must be encoded, otherwise the dialer cuts the code there).
+  static Future<bool> dial(String code) => launchUrl(Uri.parse('tel:${code.trim().replaceAll('#', '%23')}'));
 
   static Future<void> copy(String text) =>
       Clipboard.setData(ClipboardData(text: text));

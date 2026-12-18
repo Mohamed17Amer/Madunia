@@ -21,6 +21,7 @@ plugins {
     id("com.android.application") version "8.11.1" apply false
     // START: FlutterFire Configuration
     id("com.google.gms.google-services") version("4.4.2") apply false
+    id("com.google.firebase.crashlytics") version("3.0.3") apply false
     // END: FlutterFire Configuration
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false // Firebase BoM 35 libs are built with Kotlin 2.4
 }

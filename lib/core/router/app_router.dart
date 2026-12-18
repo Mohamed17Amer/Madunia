@@ -11,6 +11,7 @@ import '../../features/bills/resident_bill_page.dart';
 import '../../features/chat/chat_pages.dart';
 import '../../features/deposits/deposits_page.dart';
 import '../../features/developers/developers_pages.dart';
+import '../../features/developers/projects_pages.dart';
 import '../../features/guide/guide_page.dart';
 import '../../features/importer/import_page.dart';
 import '../../features/inquiries/inquiry_pages.dart';
@@ -24,6 +25,7 @@ import '../../features/manager/payments_page.dart';
 import '../../features/manager/residents_page.dart';
 import '../../features/notifications/notifications_page.dart';
 import '../../features/owner/owner_pages.dart';
+import '../../features/owner/quick_setup_page.dart';
 import '../../features/payments/receipts_pages.dart';
 import '../../features/platform/platform_pages.dart';
 import '../../features/profile/profile_stepper_page.dart';
@@ -36,6 +38,7 @@ import '../../features/shell/home_shell.dart';
 import '../../features/tools/alarms_page.dart';
 import '../../features/tools/reminders_page.dart';
 import '../../features/tools/todo_page.dart';
+import '../../features/tools/tones_page.dart';
 import '../../features/verify/id_pages.dart';
 import '../models/app_user.dart';
 import '../session/session_cubit.dart';
@@ -88,6 +91,7 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/security', builder: (_, _) => const SecurityPage()),
       GoRoute(path: '/developers', builder: (_, _) => const DevelopersPage()),
       GoRoute(path: '/developers/manage', builder: (_, _) => const DevelopersAdminPage()),
+      GoRoute(path: '/developers/projects', builder: (_, _) => const ProjectsPage()),
       // v3
       GoRoute(path: '/chats', builder: (_, _) => const ChatsPage()),
       GoRoute(path: '/chat/:cid', builder: (_, s) => ChatRoomPage(chatId: s.pathParameters['cid']!)),
@@ -98,11 +102,14 @@ GoRouter buildRouter(SessionCubit session) {
       GoRoute(path: '/id-card', builder: (_, _) => const IdCardPage()),
       // v4
       GoRoute(path: '/reminders', builder: (_, _) => const RemindersPage()),
+      GoRoute(path: '/tones', builder: (_, _) => const TonesPage()),
       GoRoute(path: '/alarms', builder: (_, _) => const AlarmsPage()),
       GoRoute(path: '/todo', builder: (_, _) => const TodoPage()),
       GoRoute(path: '/location', builder: (_, _) => const MyLocationPage()),
       GoRoute(path: '/locations', builder: (_, _) => const PeopleLocationsPage()),
       GoRoute(path: '/buildings', builder: (_, _) => const BuildingsPage()),
+      // v5
+      GoRoute(path: '/quick-setup', builder: (_, s) => QuickSetupPage(buildingId: s.uri.queryParameters['b'])),
       GoRoute(
         path: '/building/:bid',
         builder: (_, s) => BuildingPage(buildingId: s.pathParameters['bid']!),

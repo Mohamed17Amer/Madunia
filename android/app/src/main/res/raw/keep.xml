@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Notification sounds are referenced only by name from Dart: keep them in release builds. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/prayer_chime,@raw/alarm_tone" />
+    tools:keep="@drawable/ic_stat_madunia,@raw/prayer_chime,@raw/alarm_tone,@raw/ela_salati,@raw/salawat" />

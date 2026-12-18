@@ -43,8 +43,12 @@ class Labels {
 
   static String priority(BuildContext c, String p) => c.t('prio_$p');
 
-  static String method(BuildContext c, String m) =>
-      m.isEmpty ? '-' : c.t('pay_$m');
+  /// Built-in methods are translated; a manager's own method is stored by its name.
+  static String method(BuildContext c, String m) {
+    if (m.isEmpty) return '-';
+    final s = c.t('pay_$m');
+    return s == 'pay_$m' ? m : s;
+  }
 
   static IconData methodIcon(String m) => switch (m) {
     'instapay' => Icons.flash_on_rounded,

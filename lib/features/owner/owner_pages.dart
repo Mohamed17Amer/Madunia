@@ -7,8 +7,10 @@ import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/router/nav.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/setup_service.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/session_cubit.dart';
+import '../../core/utils/launch.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
@@ -47,11 +49,24 @@ class _BuildingsListState extends State<_BuildingsList> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'add_building',
-        icon: const Icon(Icons.add_business_rounded),
-        label: Text(context.t('add_building')),
-        onPressed: () => showBuildingEditor(context, widget.me),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'add_building',
+            tooltip: context.t('add_building'),
+            onPressed: () => showBuildingEditor(context, widget.me),
+            child: const Icon(Icons.add_business_rounded),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.extended(
+            heroTag: 'quick_setup',
+            icon: const Icon(Icons.bolt_rounded),
+            label: Text(context.t('quick_setup')),
+            onPressed: () => context.open('/quick-setup'),
+          ),
+        ],
       ),
       body: StreamView<List<Building>>(
         stream: _stream,
@@ -115,11 +130,17 @@ class BuildingPage extends StatelessWidget {
           appBar: AppBar(
             title: Text(b?.name ?? context.t('building')),
             actions: [
-              if (b != null && me != null)
+              if (b != null && me != null) ...[
+                IconButton(
+                  tooltip: context.t('quick_setup'),
+                  icon: const Icon(Icons.bolt_rounded),
+                  onPressed: () => context.open('/quick-setup?b=${b.id}'),
+                ),
                 IconButton(
                   icon: const Icon(Icons.edit_rounded),
                   onPressed: () => showBuildingEditor(context, me, edit: b),
                 ),
+              ],
               const ShotButton(),
             ],
           ),
@@ -424,7 +445,7 @@ class _AptCreatorState extends State<_AptCreator> {
   }
 
   Future<void> _create() async {
-    if (_name.text.trim().isEmpty) {
+    if (_name.text.trim().isEmpty || (_mgrMode == 'new' && _managerName.text.trim().isEmpty)) {
       setState(() => _error = context.t('v_required'));
       return;
     }
@@ -433,53 +454,34 @@ class _AptCreatorState extends State<_AptCreator> {
       _error = null;
     });
     try {
-      const users = UsersRepo();
-      if (_mgrMode == 'new' && _managerName.text.trim().isEmpty) {
-        setState(() {
-          _busy = false;
-          _error = context.t('v_required');
-        });
-        return;
-      }
-      final id = await _places.createApartment(
+      // One batch (apartment + manager + residents): never waits for the
+      // network between steps, so a weak connection can't freeze the form.
+      final mgrRole = _mgrLives ? SetupRole.manager : SetupRole.managerAway;
+      final r = await const SetupService().apply(
         actor: widget.me,
-        name: _name.text,
-        buildingId: widget.building.id,
-        floor: _floor.text,
-        address: widget.building.address,
+        building: SetupBuilding(id: widget.building.id, address: widget.building.address),
+        apartments: [
+          SetupApartment(
+            name: _name.text,
+            floor: _floor.text,
+            people: [
+              if (_mgrMode == 'existing' && _existingMgr != null) SetupPerson(existing: _existingMgr, role: mgrRole),
+              if (_mgrMode == 'new') SetupPerson(name: _managerName.text, phone: _managerPhone.text, role: mgrRole),
+              for (final n in _residents) SetupPerson(name: n),
+            ],
+          ),
+        ],
       );
-      // manager: someone who already has an account, or a new one (auto username)
-      String? mgrId;
-      if (_mgrMode == 'existing' && _existingMgr != null) {
-        mgrId = _existingMgr!.id;
-        await users.update(mgrId, {
-          'apartmentId': id,
-          if (_existingMgr!.role.rank < UserRole.manager.rank) 'role': UserRole.manager.key,
-          'livesHere': _mgrLives,
-        });
-      } else if (_mgrMode == 'new') {
-        mgrId = await users.create(
-          username: await uniqueUsernameFor(_managerName.text),
-          fullName: _managerName.text.trim(),
-          phoneNumber: _managerPhone.text.trim(),
-          role: UserRole.manager,
-          apartmentId: id,
-        );
-        if (!_mgrLives) await users.update(mgrId, {'livesHere': false});
-      }
-      if (mgrId != null) {
-        final apt = await _places.getApartment(id);
-        if (apt != null) await _places.setManager(actor: widget.me, apt: apt, userId: mgrId);
-      }
-      // residents typed in the same form
-      for (final n in _residents) {
-        await users.create(username: await uniqueUsernameFor(n), fullName: n, apartmentId: id);
-      }
       if (!mounted) return;
-      if (_residents.isNotEmpty || mgrId != null) {
-        celebrate(context, context.tf('apt_created_people', {'n': _residents.length + (mgrId == null ? 0 : 1)}));
+      final fresh = r.people.where((p) => p.isNew).toList();
+      if (r.people.isNotEmpty) {
+        celebrate(context, context.tf('apt_created_people', {'n': r.people.length}));
       }
-      Navigator.pop(context);
+      if (fresh.isNotEmpty) {
+        await Launch.copy(fresh.map((p) => '${p.name}: ${p.username}').join('\n'));
+        if (mounted) showSnack(context, context.t('qs_usernames_copied'));
+      }
+      if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _error = context.t('err_generic'));
     } finally {

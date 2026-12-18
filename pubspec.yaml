@@ -2,7 +2,7 @@ name: madunia
 description: "Madunia - apartment accounts, bills, rent and maintenance (Flutter + Firebase)."
 publish_to: 'none'
 
-version: 3.0.0+30
+version: 5.0.0+50
 
 environment:
   sdk: ^3.12.0   # Flutter 3.44+ (cloud_firestore 7 / go_router 18 need Dart 3.12)
@@ -17,6 +17,10 @@ dependencies:
   firebase_core: ^5.1.0
   cloud_firestore: ^7.2.0
   firebase_auth: ^7.0.1   # PIN lock + anonymous session for Firestore rules
+  # v5: crash reports + only the real app may talk to Firebase. `any` lets pub pick
+  # the versions that match firebase_core 5.x (FlutterFire releases them together).
+  firebase_crashlytics: any
+  firebase_app_check: any
 
   # State + navigation
   flutter_bloc: ^9.1.1
@@ -68,6 +72,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/sounds/
     - assets/fonts/Cairo-Regular.ttf
     - assets/fonts/Cairo-Bold.ttf
 

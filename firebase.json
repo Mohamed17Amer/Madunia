@@ -4,7 +4,7 @@
       "android": {
         "default": {
           "projectId": "mdunia-4de29",
-          "appId": "1:787622730324:android:88ca53bffdbd1d3fc5ebc1",
+          "appId": "1:787622730324:android:0b369d767093eafec5ebc1",
           "fileOutput": "android/app/google-services.json"
         }
       },
@@ -12,7 +12,7 @@
         "lib/firebase_options.dart": {
           "projectId": "mdunia-4de29",
           "configurations": {
-            "android": "1:787622730324:android:88ca53bffdbd1d3fc5ebc1",
+            "android": "1:787622730324:android:0b369d767093eafec5ebc1",
             "ios": "1:787622730324:ios:63e6982cba9fc0bcc5ebc1",
             "macos": "1:787622730324:ios:63e6982cba9fc0bcc5ebc1",
             "web": "1:787622730324:web:9590ac753e74c033c5ebc1",
@@ -55,5 +55,8 @@
         ]
       }
     ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
   }
 }

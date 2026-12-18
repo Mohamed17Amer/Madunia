@@ -43,6 +43,9 @@ class _FormState extends State<_Form> {
   late final _wallet = TextEditingController(text: a.payment.walletNumber);
   late final _walletName = TextEditingController(text: a.payment.walletName);
   late final _cash = TextEditingController(text: a.payment.cashNote);
+  late final _ussd = TextEditingController(text: a.payment.walletUssd);
+  late bool _ipInside = a.payment.instapayInside;
+  late final List<PayMethod> _extras = [...a.payment.extras];
   late int _due = a.dueDay;
   late bool _shareLedger = a.shareLedgerWithResidents;
   late bool _seeEachOther = a.residentsSeeEachOther;
@@ -54,7 +57,7 @@ class _FormState extends State<_Form> {
 
   @override
   void dispose() {
-    for (final c in [_name, _floor, _address, _ipHandle, _ipLink, _wallet, _walletName, _cash]) {
+    for (final c in [_name, _floor, _address, _ipHandle, _ipLink, _wallet, _walletName, _cash, _ussd]) {
       c.dispose();
     }
     super.dispose();
@@ -78,7 +81,10 @@ class _FormState extends State<_Form> {
         instapayLink: _ipLink.text,
         walletNumber: _wallet.text,
         walletName: _walletName.text,
+        walletUssd: _ussd.text,
         cashNote: _cash.text,
+        instapayInside: _ipInside,
+        extras: _extras,
       ).toMap(),
     });
     if (!mounted) return;
@@ -163,9 +169,58 @@ class _FormState extends State<_Form> {
               const Gap(8),
               _f(_ipHandle, context.t('instapay_handle'), Icons.flash_on_rounded, ltr: true),
               _f(_ipLink, context.t('instapay_link'), Icons.link_rounded, ltr: true),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _ipInside,
+                onChanged: (v) => setState(() => _ipInside = v),
+                title: Text(context.t('instapay_inside')),
+                subtitle: Text(context.t('instapay_inside_hint')),
+              ),
               _f(_walletName, context.t('wallet_name'), Icons.account_balance_wallet_rounded),
               _f(_wallet, context.t('wallet_number'), Icons.dialpad_rounded, ltr: true),
+              _f(_ussd, context.t('wallet_ussd'), Icons.tag_rounded, ltr: true),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final e in PaymentInfo.ussdPresets.entries)
+                    ActionChip(
+                      label: Text(e.key),
+                      onPressed: () => setState(() {
+                        _ussd.text = e.value;
+                        if (_walletName.text.trim().isEmpty) _walletName.text = e.key;
+                      }),
+                    ),
+                ],
+              ),
+              Text(context.t('wallet_ussd_hint'), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              const Gap(10),
               _f(_cash, context.t('cash_note'), Icons.payments_rounded),
+              Text(context.t('pay_extras'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              for (var i = 0; i < _extras.length; i++)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(switch (_extras[i].kind) {
+                    'ussd' => Icons.dialpad_rounded,
+                    'phone' => Icons.call_rounded,
+                    'copy' => Icons.copy_rounded,
+                    _ => Icons.link_rounded,
+                  }),
+                  title: Text(_extras[i].label),
+                  subtitle: Text(_extras[i].value, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => setState(() => _extras.removeAt(i))),
+                  onTap: () async {
+                    final e = await editPayMethod(context, _extras[i]);
+                    if (e != null) setState(() => _extras[i] = e);
+                  },
+                ),
+              TextButton.icon(
+                icon: const Icon(Icons.add_rounded),
+                label: Text(context.t('pay_extra_add')),
+                onPressed: () async {
+                  final e = await editPayMethod(context, null);
+                  if (e != null) setState(() => _extras.add(e));
+                },
+              ),
               SectionTitle(context.t('privacy')),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -270,4 +325,72 @@ class _FormState extends State<_Form> {
       ],
     );
   }
+}
+
+
+/// Add / edit one extra payment method.
+Future<PayMethod?> editPayMethod(BuildContext context, PayMethod? m) async {
+  final label = TextEditingController(text: m?.label ?? '');
+  final value = TextEditingController(text: m?.value ?? '');
+  var kind = m?.kind ?? 'link';
+  var inside = m?.inside ?? false;
+  final r = await showAppSheet<PayMethod>(
+    context,
+    StatefulBuilder(
+      builder: (context, set) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.t('pay_extra_add'), style: Theme.of(context).textTheme.titleLarge),
+            const Gap(10),
+            TextField(controller: label, decoration: InputDecoration(labelText: context.t('pay_extra_label'), helperText: context.t('pay_extra_label_hint'))),
+            const Gap(10),
+            ChoiceRow<String>(
+              values: const ['link', 'ussd', 'phone', 'copy'],
+              selected: kind,
+              label: (k) => context.t('pay_kind_$k'),
+              onChanged: (k) => set(() => kind = k),
+            ),
+            const Gap(10),
+            TextField(
+              controller: value,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(labelText: context.t('pay_kind_${kind}_value'), helperText: kind == 'ussd' ? context.t('wallet_ussd_hint') : null),
+            ),
+            if (kind == 'link')
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: inside,
+                onChanged: (v) => set(() => inside = v),
+                title: Text(context.t('open_inside_default')),
+              ),
+            const Gap(10),
+            FilledButton(
+              onPressed: () {
+                if (label.text.trim().isEmpty || value.text.trim().isEmpty) return;
+                Navigator.pop(
+                  context,
+                  PayMethod(
+                    id: m?.id ?? DateTime.now().millisecondsSinceEpoch.toRadixString(36),
+                    label: label.text.trim(),
+                    kind: kind,
+                    value: value.text.trim(),
+                    inside: inside,
+                  ),
+                );
+              },
+              child: Text(context.t('save')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    label.dispose();
+    value.dispose();
+  });
+  return r;
 }

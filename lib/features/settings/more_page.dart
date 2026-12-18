@@ -15,6 +15,7 @@ import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../auth/pin_widgets.dart';
 import '../location/ride_sheet.dart';
+import 'account_deletion.dart';
 
 /// Profile, switch user, appearance, language, logout.
 class MorePage extends StatelessWidget {
@@ -78,8 +79,10 @@ class MorePage extends StatelessWidget {
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.open('/apt/${apt.id}/resident/${me.id}')),
                 ],
-                if (me.isBuildingOwner)
+                if (me.isBuildingOwner) ...[
+                  _Item(Icons.bolt_rounded, context.t('quick_setup'), () => context.open('/quick-setup')),
                   _Item(Icons.apartment_rounded, context.t('buildings'), () => context.open('/buildings')),
+                ],
                 _Item(Icons.credit_card_rounded, context.t('id_title'), () => context.open('/id-card')),
               ]),
               // Manager tools (v3) and powers given to a resident.
@@ -107,6 +110,7 @@ class MorePage extends StatelessWidget {
               const Gap(12),
               _Group(children: [
                 _Item(Icons.mosque_rounded, context.t('reminders'), () => context.open('/reminders')),
+                _Item(Icons.library_music_rounded, context.t('tones_title'), () => context.open('/tones')),
                 _Item(Icons.alarm_rounded, context.t('alarms'), () => context.open('/alarms')),
                 _Item(Icons.checklist_rounded, context.t('todo_title'), () => context.open('/todo')),
                 _Item(Icons.calculate_rounded, context.t('calculator'), () => context.open('/calculator')),
@@ -124,6 +128,8 @@ class MorePage extends StatelessWidget {
                 _Item(Icons.switch_account_rounded, context.t('switch_user'), () => showSwitchUserSheet(context)),
                 _Item(Icons.palette_rounded, context.t('appearance'), () => context.open('/appearance')),
                 _Item(Icons.groups_rounded, context.t('dev_team'), () => context.open('/developers')),
+                _Item(Icons.work_rounded, context.t('our_work'), () => context.open('/developers/projects')),
+                _Item(Icons.privacy_tip_rounded, context.t('privacy_policy'), openPrivacy),
                 _Item(
                   Icons.translate_rounded,
                   context.isAr ? 'English' : 'العربية',
@@ -132,6 +138,9 @@ class MorePage extends StatelessWidget {
               ]),
               const Gap(12),
               _Group(children: [
+                if (!me.isPlatformOwner)
+                  _Item(Icons.person_remove_rounded, context.t('delete_account'),
+                      () => requestAccountDeletion(context, me, managerId: apt?.managerId), color: cs.error),
                 _Item(Icons.logout_rounded, context.t('logout'), () async {
                   final ok = await confirm(context, title: context.t('logout_q'));
                   if (ok && context.mounted) await context.read<SessionCubit>().logout();
@@ -141,7 +150,7 @@ class MorePage extends StatelessWidget {
               const Center(child: PoweredBy()),
               Center(
                 child: Text(
-                  'Madunia 4.0${FaceEngine.included ? '' : ' Lite'} · ${Brand.phone}',
+                  'Madunia 5.0${FaceEngine.included ? '' : ' Lite'} · ${Brand.phone}',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),

@@ -4,6 +4,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/router/nav.dart';
+import '../../core/services/places_repo.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
@@ -178,6 +179,21 @@ class _ResidentCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (!isManager && data.me.role.rank > UserRole.manager.rank && r.role.rank < UserRole.buildingOwner.rank)
+                IconButton(
+                  tooltip: context.t('make_manager'),
+                  icon: const Icon(Icons.manage_accounts_outlined),
+                  onPressed: () async {
+                    final ok = await confirm(context, title: context.tf('make_manager_q', {'name': r.displayName, 'apt': data.apt.name}));
+                    if (!ok || !context.mounted) return;
+                    AppUser? old;
+                    for (final x in data.residents) {
+                      if (x.id == data.apt.managerId) old = x;
+                    }
+                    await const PlacesRepo().setManager(actor: data.me, apt: data.apt, userId: r.id, user: r, oldManager: old);
+                    if (context.mounted) showSnack(context, context.tf('now_manager', {'name': r.displayName}));
+                  },
+                ),
               const Gap(12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,

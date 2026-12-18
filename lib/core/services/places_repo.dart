@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../firebase/fast.dart';
 import '../firebase/refs.dart';
 import '../models/apartment.dart';
 import '../models/app_user.dart';
@@ -46,22 +47,13 @@ class PlacesRepo {
       'notes': notes.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
-    if (id == null) {
-      final ref = await Refs.buildingsCol().add({
-        ...data,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+    final ref = id == null ? Refs.buildingsCol().doc() : Refs.buildingsCol().doc(id);
+    final b = Refs.db.batch()
+      ..set(ref, {...data, if (id == null) 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true))
       // keep owner's list in sync
-      await Refs.user(ownerId).set({
-        'buildingIds': FieldValue.arrayUnion([ref.id]),
-      }, SetOptions(merge: true));
-      return ref.id;
-    }
-    await Refs.buildingsCol().doc(id).update(data);
-    await Refs.user(ownerId).set({
-      'buildingIds': FieldValue.arrayUnion([id]),
-    }, SetOptions(merge: true));
-    return id;
+      ..set(Refs.user(ownerId), {'buildingIds': FieldValue.arrayUnion([ref.id])}, SetOptions(merge: true));
+    await Fast.commit(b.commit());
+    return ref.id;
   }
 
   /// Only empty buildings can be deleted.
@@ -94,7 +86,7 @@ class PlacesRepo {
       });
 
   Future<Apartment?> getApartment(String id) async {
-    final d = await Refs.apartment(id).get();
+    final d = await Fast.doc(Refs.apartment(id));
     final data = d.data();
     if (data == null) {
       return id == Refs.legacyApartmentId ? Apartment.legacyPlaceholder() : null;
@@ -120,7 +112,22 @@ class PlacesRepo {
     String address = '',
     int dueDay = 5,
   }) async {
-    final ref = await Refs.apartmentsCol().add({
+    final ref = Refs.apartmentsCol().doc();
+    await Fast.commit(ref.set(newApartmentFields(actor: actor, name: name, buildingId: buildingId, floor: floor, address: address, dueDay: dueDay)));
+    await _activity.log(ref.id, actor, 'apartment_created', name);
+    return ref.id;
+  }
+
+  /// Fields of a new apartment (shared by [createApartment] and batch setup).
+  static Map<String, dynamic> newApartmentFields({
+    required AppUser actor,
+    required String name,
+    String? buildingId,
+    String floor = '',
+    String address = '',
+    int dueDay = 5,
+    String? managerId,
+  }) => {
       'name': name.trim(),
       'buildingId': buildingId,
       'floor': floor.trim(),
@@ -132,47 +139,49 @@ class PlacesRepo {
       'autoIncomeOnConfirm': true,
       'payment': const PaymentInfo().toMap(),
       'createdById': actor.id,
+      if (managerId != null) 'managerId': managerId,
       'createdAt': FieldValue.serverTimestamp(),
-    });
-    await _activity.log(ref.id, actor, 'apartment_created', name);
-    return ref.id;
-  }
+    };
 
   Future<void> updateApartment(
     String id,
     AppUser actor,
     Map<String, dynamic> fields,
   ) async {
-    await Refs.apartment(id).set({
+    await Fast.commit(Refs.apartment(id).set({
       ...fields,
       'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    }, SetOptions(merge: true)));
     await _activity.log(id, actor, 'apartment_settings', fields.keys.join(', '));
   }
 
   /// Make [userId] the manager. The previous manager becomes a resident.
+  /// Pass [user] / [oldManager] when you already have them (no extra reads).
   Future<void> setManager({
     required AppUser actor,
     required Apartment apt,
     required String userId,
+    AppUser? user,
+    AppUser? oldManager,
   }) async {
     final old = apt.managerId;
+    final b = Refs.db.batch();
     if (old != null && old.isNotEmpty && old != userId) {
-      final oldUser = await _users.byId(old);
+      final oldUser = oldManager ?? await _users.byId(old);
       if (oldUser != null && oldUser.role == UserRole.manager) {
-        await _users.update(old, {'role': UserRole.resident.key});
+        b.set(Refs.user(old), {'role': UserRole.resident.key, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       }
     }
-    final u = await _users.byId(userId);
+    final u = user ?? await _users.byId(userId);
     final keepHigher = u != null && u.role.rank > UserRole.manager.rank;
-    await _users.update(userId, {
-      'apartmentId': apt.id,
-      if (!keepHigher) 'role': UserRole.manager.key,
-    });
-    await Refs.apartment(apt.id).set({
-      'managerId': userId,
-      'name': apt.name,
-    }, SetOptions(merge: true));
+    b
+      ..set(Refs.user(userId), {
+        'apartmentId': apt.id,
+        if (!keepHigher) 'role': UserRole.manager.key,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true))
+      ..set(Refs.apartment(apt.id), {'managerId': userId, 'name': apt.name}, SetOptions(merge: true));
+    await Fast.commit(b.commit());
     await _activity.log(apt.id, actor, 'manager_changed', u?.displayName ?? userId);
   }
 

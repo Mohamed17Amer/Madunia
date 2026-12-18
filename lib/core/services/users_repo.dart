@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../firebase/fast.dart';
 import '../firebase/refs.dart';
 import '../models/app_user.dart';
 import '../models/bill_item.dart';
@@ -15,15 +16,9 @@ class UsersRepo {
   Future<AppUser?> findByUsername(String username) async {
     final name = normalize(username);
     if (name.isEmpty) return null;
-    var q = await Refs.usersCol()
-        .where('uniqueName', isEqualTo: name)
-        .limit(1)
-        .get();
+    var q = await Fast.query(Refs.usersCol().where('uniqueName', isEqualTo: name).limit(1));
     if (q.docs.isEmpty) {
-      q = await Refs.usersCol()
-          .where('uniqueNameLower', isEqualTo: lower(name))
-          .limit(1)
-          .get();
+      q = await Fast.query(Refs.usersCol().where('uniqueNameLower', isEqualTo: lower(name)).limit(1));
     }
     if (q.docs.isEmpty) return null;
     final d = q.docs.first;
@@ -32,21 +27,18 @@ class UsersRepo {
 
   Future<bool> isTaken(String username, {String? exceptId}) async {
     final name = normalize(username);
-    final a = await Refs.usersCol()
-        .where('uniqueName', isEqualTo: name)
-        .limit(2)
-        .get();
-    final b = await Refs.usersCol()
-        .where('uniqueNameLower', isEqualTo: lower(name))
-        .limit(2)
-        .get();
+    final r = await Future.wait([
+      Fast.query(Refs.usersCol().where('uniqueName', isEqualTo: name).limit(2)),
+      Fast.query(Refs.usersCol().where('uniqueNameLower', isEqualTo: lower(name)).limit(2)),
+    ]);
+    final a = r[0], b = r[1];
     final ids = {...a.docs.map((d) => d.id), ...b.docs.map((d) => d.id)};
     ids.remove(exceptId);
     return ids.isNotEmpty;
   }
 
   Future<AppUser?> byId(String id) async {
-    final d = await Refs.user(id).get();
+    final d = await Fast.doc(Refs.user(id));
     final data = d.data();
     if (!d.exists || data == null) return null;
     return AppUser.fromMap(data, d.id);
@@ -101,30 +93,50 @@ class UsersRepo {
     // doc() + set() instead of add(): we get the id at once, and on a weak
     // network the write is kept locally instead of blocking the screen.
     final ref = Refs.usersCol().doc();
-    await _localFirst(ref.set({
-      'uniqueName': name,
-      'uniqueNameLower': lower(name),
-      'phoneNumber': phoneNumber.trim(),
-      'totalDebitMoney': 0.0,
-      'totalMoneyOwed': 0.0,
-      'totalOwnedMoney': 0.0,
-      'role': role.key,
-      'apartmentId': apartmentId,
-      'buildingIds': buildingIds,
-      'fullName': fullName.trim(),
-      'roomLabel': roomLabel.trim(),
-      'active': true,
-      'createdAt': FieldValue.serverTimestamp(),
-      // ID card is required for people added from v3 on (10 days to upload).
-      'idRequired': true,
-    }));
+    await _localFirst(ref.set(newUserFields(
+      username: name,
+      phoneNumber: phoneNumber,
+      fullName: fullName,
+      role: role,
+      apartmentId: apartmentId,
+      buildingIds: buildingIds,
+      roomLabel: roomLabel,
+    )));
     return ref.id;
   }
 
-  /// Waits for the server for a few seconds; after that the write stays
-  /// queued on the device (Firestore uploads it when back online).
-  static Future<void> _localFirst(Future<void> write) =>
-      write.timeout(const Duration(seconds: 10), onTimeout: () {});
+  /// Waits for the server a moment; after that the write stays queued on
+  /// the device (Firestore uploads it when back online).
+  static Future<void> _localFirst(Future<void> write) => Fast.commit(write);
+
+  /// Fields of a new account (shared by [create] and batch setup).
+  static Map<String, dynamic> newUserFields({
+    required String username,
+    String phoneNumber = '',
+    String fullName = '',
+    UserRole role = UserRole.resident,
+    String? apartmentId,
+    List<String> buildingIds = const [],
+    String roomLabel = '',
+    bool livesHere = true,
+  }) => {
+    'uniqueName': normalize(username),
+    'uniqueNameLower': lower(username),
+    'phoneNumber': phoneNumber.trim(),
+    'totalDebitMoney': 0.0,
+    'totalMoneyOwed': 0.0,
+    'totalOwnedMoney': 0.0,
+    'role': role.key,
+    'apartmentId': apartmentId,
+    'buildingIds': buildingIds,
+    'fullName': fullName.trim(),
+    'roomLabel': roomLabel.trim(),
+    'active': true,
+    if (!livesHere) 'livesHere': false,
+    'createdAt': FieldValue.serverTimestamp(),
+    // ID card is required for people added from v3 on (10 days to upload).
+    'idRequired': true,
+  };
 
   Future<void> update(String id, Map<String, dynamic> fields) async {
     final data = Map<String, dynamic>.from(fields);

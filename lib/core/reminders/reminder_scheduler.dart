@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart' sh
 
 import '../notify/local_notifier.dart';
 import '../prayer/prayer_times.dart';
+import '../sounds/tones.dart';
 import 'daily_messages.dart';
 import 'reminder_settings.dart';
 
@@ -12,6 +13,8 @@ class ReminderTexts {
   final String prayerBody;
   final Map<Prayer, String> prayerNames;
   final String alarmTitle;
+  final String salawatTitle;
+  final String salawatBody;
   final bool arabic;
   const ReminderTexts({
     required this.dailyTitle,
@@ -19,6 +22,8 @@ class ReminderTexts {
     required this.prayerBody,
     required this.prayerNames,
     required this.alarmTitle,
+    this.salawatTitle = 'صلِّ على محمد ﷺ',
+    this.salawatBody = 'اللهم صلِّ وسلم وبارك على نبينا محمد',
     required this.arabic,
   });
 }
@@ -36,6 +41,7 @@ class ReminderScheduler {
     await scheduleDaily(s, t);
     await schedulePrayers(s, t);
     await scheduleAlarms(s, t);
+    await scheduleSalawat(s, t);
   }
 
   /// Days to queue ahead, inside the phone's pending limit (iOS: 64).
@@ -62,6 +68,8 @@ class ReminderScheduler {
     if (!s.prayerOn || s.prayers.isEmpty) return;
     final calc = s.calculator;
     final now = DateTime.now();
+    // each prayer can have its own tone (per profile on this phone)
+    final tones = {for (final p in Prayer.values) p: await Tones.forPurpose(TonePurpose.prayer(p))};
     for (var i = 0; i < _days; i++) {
       final times = calc.forDay(DateTime(now.year, now.month, now.day + i));
       for (final p in Prayer.values) {
@@ -74,6 +82,7 @@ class ReminderScheduler {
           t.prayerTitle.replaceAll('{p}', name),
           t.prayerBody,
           channel: NotifyChannel.prayer,
+          tone: tones[p],
         );
       }
     }
@@ -106,6 +115,29 @@ class ReminderScheduler {
           channel: NotifyChannel.alarm,
           repeat: DateTimeComponents.dayOfWeekAndTime,
         );
+      }
+    }
+  }
+
+  /// "صلِّ على محمد" every N minutes inside the chosen hours, queued for
+  /// the next days (re-queued each time the app opens).
+  static Future<void> scheduleSalawat(ReminderSettings s, ReminderTexts t) async {
+    await _n.cancelRange(NotifyIds.salawat, NotifyIds.salawatEnd);
+    if (!s.salawatOn) return;
+    final every = s.salawatEvery.clamp(5, 240);
+    final tone = await Tones.forPurpose(TonePurpose.salawat);
+    // keep room for the other reminders inside the phone's pending limit
+    final cap = LocalNotifier.maxPending < 100 ? 12 : 150;
+    final now = DateTime.now();
+    var n = 0;
+    for (var d = 0; d < 3 && n < cap; d++) {
+      final day = DateTime(now.year, now.month, now.day + d);
+      final to = s.salawatTo <= s.salawatFrom ? s.salawatTo + 24 : s.salawatTo;
+      for (var m = s.salawatFrom * 60; m <= to * 60 && n < cap; m += every) {
+        final at = day.add(Duration(minutes: m));
+        if (!at.isAfter(now)) continue;
+        await _n.schedule(NotifyIds.salawat + n, at, t.salawatTitle, t.salawatBody, channel: NotifyChannel.salawat, tone: tone);
+        n++;
       }
     }
   }

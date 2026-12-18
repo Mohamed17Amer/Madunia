@@ -11,5 +11,7 @@ ReminderTexts reminderTexts(BuildContext context) => ReminderTexts(
   prayerBody: context.t('prayer_body'),
   prayerNames: {for (final p in Prayer.values) p: context.t('prayer_${p.name}')},
   alarmTitle: context.t('alarm'),
+  salawatTitle: context.t('salawat_title'),
+  salawatBody: context.t('salawat_body'),
   arabic: context.isAr,
 );

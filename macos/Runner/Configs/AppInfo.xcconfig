@@ -8,7 +8,7 @@
 PRODUCT_NAME = madunia
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.madunia
+PRODUCT_BUNDLE_IDENTIFIER = com.amerandmannonaapps.madunia
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Amer And Mannona Apps. All rights reserved.
