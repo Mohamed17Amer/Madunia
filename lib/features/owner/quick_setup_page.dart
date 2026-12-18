@@ -10,6 +10,7 @@ import '../../core/services/setup_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/launch.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/sync_badge.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_picker.dart';
 
@@ -27,9 +28,9 @@ class QuickSetupPage extends StatefulWidget {
 class _PersonRow {
   final name = TextEditingController();
   final phone = TextEditingController();
-  SetupRole role;
+  SetupRole role = SetupRole.resident;
   AppUser? existing;
-  _PersonRow({this.role = SetupRole.resident, this.existing});
+  _PersonRow({this.existing});
   void dispose() {
     name.dispose();
     phone.dispose();
@@ -226,7 +227,13 @@ class _QuickSetupPageState extends State<QuickSetupPage> {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(p.role.isManager ? Icons.manage_accounts_rounded : Icons.person_rounded),
                       title: Text('${p.name} · ${p.apartment}'),
-                      subtitle: Text('@${p.username}', textDirection: TextDirection.ltr),
+                      subtitle: Row(
+                        children: [
+                          Text('@${p.username}', textDirection: TextDirection.ltr),
+                          const Gap(6),
+                          SyncBadge(userId: p.id, size: 14),
+                        ],
+                      ),
                       trailing: p.phone.isEmpty
                           ? IconButton(icon: const Icon(Icons.copy_rounded), onPressed: () => Launch.copy(p.username))
                           : IconButton(
@@ -248,7 +255,7 @@ class _QuickSetupPageState extends State<QuickSetupPage> {
                       label: Text(context.t('copy_all')),
                       onPressed: () async {
                         await Launch.copy(all);
-                        if (context.mounted) showSnack(context, context.t('copied'));
+                        if (mounted) showSnack(context, context.t('copied'));
                       },
                     ),
                   ),

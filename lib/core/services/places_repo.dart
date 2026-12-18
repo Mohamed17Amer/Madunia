@@ -139,7 +139,7 @@ class PlacesRepo {
       'autoIncomeOnConfirm': true,
       'payment': const PaymentInfo().toMap(),
       'createdById': actor.id,
-      if (managerId != null) 'managerId': managerId,
+      'managerId': ?managerId,
       'createdAt': FieldValue.serverTimestamp(),
     };
 

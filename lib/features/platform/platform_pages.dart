@@ -17,6 +17,7 @@ import '../../core/utils/arabic.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
+import '../../core/widgets/sync_badge.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apartment_actions.dart';
 import '../common/user_admin.dart';
@@ -373,7 +374,13 @@ class _AllUsersPageState extends State<AllUsersPage> {
                         margin: const EdgeInsets.only(bottom: 6),
                         child: ListTile(
                           leading: Avatar(text: u.initials, color: u.avatarColor, size: 38),
-                          title: Text(u.displayName),
+                          title: Row(
+                            children: [
+                              Flexible(child: Text(u.displayName, overflow: TextOverflow.ellipsis)),
+                              const SizedBox(width: 4),
+                              SyncBadge(userId: u.id, size: 14),
+                            ],
+                          ),
                           subtitle: Text([
                             '@${u.uniqueName}',
                             Labels.role(context, u.role),

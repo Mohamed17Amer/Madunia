@@ -33,17 +33,13 @@ class BackgroundServices {
     _uid = me.id;
     // each profile on this phone keeps its own tones
     Tones.uid = me.id;
-    // crash reports show which account hit the problem (id only, no name)
-    if (LocalNotifier.supported) {
-      try {
-        await FirebaseCrashlytics.instance.setUserIdentifier(me.id);
-      } catch (e) {
-        if (kDebugMode) debugPrint('crashlytics user: $e');
-      }
-    }
     final router = GoRouter.of(context);
     final session = context.read<SessionCubit>();
     final texts = reminderTexts(context);
+    // crash reports show which account hit the problem (id only, no name)
+    if (LocalNotifier.supported) {
+      unawaited(FirebaseCrashlytics.instance.setUserIdentifier(me.id).catchError((_) {}));
+    }
     await LocalNotifier.instance.init(onTap: (route) {
       if (route != null && route.startsWith('/')) router.open(route);
     });

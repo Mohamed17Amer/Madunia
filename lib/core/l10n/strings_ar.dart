@@ -1192,4 +1192,9 @@ const Map<String, String> stringsAr = {
   'delete_account_sent': 'الطلب اتبعت ✓',
   'delete_account_notif_title': 'طلب حذف حساب',
   'delete_account_notif_body': '{name} (@{user}) طلب حذف حسابه',
+  'sync_pending': 'لسه على الموبايل ⏳',
+  'sync_done': 'اترفع على السيرفر ✓',
+  'sync_pending_hint': 'اتحفظ على الموبايل ده وهيترفع لوحده أول ما النت يرجع — متمسحش التطبيق ولا تعمل تسجيل خروج قبل ما يترفع.',
+  'sync_done_hint': 'الحساب موجود على Firebase وأي موبايل تاني يقدر يدخل بيه.',
+  'sync_id': 'رقم الحساب (Firestore)',
 };

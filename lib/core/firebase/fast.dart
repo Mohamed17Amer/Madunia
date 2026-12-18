@@ -17,9 +17,13 @@ class Fast {
 
   /// Waits up to [write] for the server; true if it confirmed in time.
   static Future<bool> commit(Future<void> f) async {
-    var done = false;
-    await f.then((_) => done = true).timeout(write, onTimeout: () {}).catchError((_) {});
-    return done;
+    try {
+      await f.timeout(write);
+      return true;
+    } catch (_) {
+      // TimeoutException: still queued on the phone; other errors: not saved
+      return false;
+    }
   }
 
   /// Fire-and-forget (logs, counters): never awaited, errors ignored.

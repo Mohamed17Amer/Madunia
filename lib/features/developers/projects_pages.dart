@@ -143,10 +143,10 @@ class ProjectsPage extends StatelessWidget {
             return ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               itemCount: list.length,
-              onReorder: (a, b) {
+              onReorderItem: (a, b) {
                 final l = [...list];
                 final it = l.removeAt(a);
-                l.insert(b > a ? b - 1 : b, it);
+                l.insert(b, it);
                 _repo.reorder(l);
               },
               itemBuilder: (context, i) {
@@ -416,9 +416,9 @@ class _ProjectEditorState extends State<_ProjectEditor> {
                   height: 96,
                   child: ReorderableListView(
                     scrollDirection: Axis.horizontal,
-                    onReorder: (a, b) => setState(() {
+                    onReorderItem: (a, b) => setState(() {
                       final it = _images.removeAt(a);
-                      _images.insert(b > a ? b - 1 : b, it);
+                      _images.insert(b, it);
                     }),
                     footer: _images.length >= _maxImages
                         ? null

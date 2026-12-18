@@ -8,6 +8,7 @@ import '../../core/services/places_repo.dart';
 import '../../core/utils/arabic.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
+import '../../core/widgets/sync_badge.dart';
 import '../../core/widgets/ui.dart';
 import '../common/apt_loader.dart';
 import '../common/user_admin.dart';
@@ -163,12 +164,21 @@ class _ResidentCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    Text(
-                      [
-                        '@${r.uniqueName}',
-                        if (r.roomLabel.isNotEmpty) r.roomLabel,
-                      ].join(' · '),
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            [
+                              '@${r.uniqueName}',
+                              if (r.roomLabel.isNotEmpty) r.roomLabel,
+                            ].join(' · '),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                          ),
+                        ),
+                        const Gap(4),
+                        SyncBadge(userId: r.id, size: 14),
+                      ],
                     ),
                     const Gap(6),
                     LinearProgressIndicator(

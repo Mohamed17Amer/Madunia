@@ -1191,4 +1191,9 @@ const Map<String, String> stringsEn = {
   'delete_account_sent': 'Request sent ✓',
   'delete_account_notif_title': 'Account deletion request',
   'delete_account_notif_body': '{name} (@{user}) asked to delete their account',
+  'sync_pending': 'Still on this phone ⏳',
+  'sync_done': 'Saved on the server ✓',
+  'sync_pending_hint': 'Saved on this phone; it uploads by itself when the network is back — don\'t uninstall or log out before it does.',
+  'sync_done_hint': 'The account is on Firebase; any other phone can sign in with it.',
+  'sync_id': 'Account id (Firestore)',
 };
