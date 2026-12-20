@@ -387,6 +387,7 @@ Future<PayMethod?> editPayMethod(BuildContext context, PayMethod? m) async {
         ),
       ),
     ),
+    scroll: true,
   );
   WidgetsBinding.instance.addPostFrameCallback((_) {
     label.dispose();

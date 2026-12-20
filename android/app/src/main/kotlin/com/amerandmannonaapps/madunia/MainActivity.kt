@@ -1,13 +1,17 @@
 package com.amerandmannonaapps.madunia
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,9 +20,42 @@ import java.io.File
 
 // local_auth (face / fingerprint login) needs a FragmentActivity.
 class MainActivity : FlutterFragmentActivity() {
+    private var pendingUssd: String? = null
+    private var pendingResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Payments from inside the app: wallet codes (USSD) and payment apps.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "madunia/pay").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "ussd" -> {
+                    val code = call.argument<String>("code") ?: ""
+                    if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                        result.success(runUssd(code))
+                    } else {
+                        pendingUssd = code
+                        pendingResult = result
+                        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CALL_PHONE), USSD_REQUEST)
+                    }
+                }
+                "openApp" -> {
+                    val pkg = call.argument<String>("package") ?: ""
+                    val launch = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launch != null) {
+                        startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success("opened")
+                    } else {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (e: Exception) {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                        result.success("store")
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Custom notification sounds (prayer tones picked by the person).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "madunia/sounds").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -56,6 +93,28 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Runs the wallet code directly: the network's USSD window opens over the app. */
+    private fun runUssd(code: String): String = try {
+        startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(code))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        "called"
+    } catch (e: Exception) {
+        "failed"
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != USSD_REQUEST) return
+        val r = pendingResult ?: return
+        val code = pendingUssd ?: ""
+        pendingResult = null
+        pendingUssd = null
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) r.success(runUssd(code)) else r.success("denied")
+    }
+
+    companion object {
+        private const val USSD_REQUEST = 4107
     }
 
     /** Returns a content:// URI the notification system can play. */

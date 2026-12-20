@@ -66,6 +66,11 @@ void main() {
     expect(AudioCutter.cut(Uint8List.fromList([1, 2, 3]), Duration.zero, const Duration(seconds: 1)), isNull);
   });
 
+  test('Vodafone Cash code is guessed from the wallet name', () {
+    expect(PaymentInfo.guessUssd('فودافون كاش'), '*9*7*{n}*{a}#');
+    expect(PaymentInfo.guessUssd('Orange Cash'), '');
+  });
+
   test('USSD code is filled with number and amount', () {
     expect(PaymentInfo.fillUssd('*9*7*{n}*{a}#', number: '010 1234-5678', amount: 150), '*9*7*01012345678*150#');
     expect(PaymentInfo.fillUssd('*9*7*{n}*{a}#', number: '01012345678', amount: 12.5), '*9*7*01012345678*12.50#');
@@ -108,6 +113,8 @@ void main() {
     expect(back.salawatEvery, 20);
     expect(back.salawatFrom, 9);
     expect(back.salawatTo, 22);
-    expect(ReminderSettings.fromJson(const {}).salawatOn, isFalse);
+    // on by default, every 30 minutes
+    expect(ReminderSettings.fromJson(const {}).salawatOn, isTrue);
+    expect(ReminderSettings.fromJson(const {}).salawatEvery, 30);
   });
 }

@@ -233,6 +233,7 @@ class _DepositsViewState extends State<_DepositsView> {
           ),
         ),
       ),
+      scroll: true,
     );
   }
 
@@ -273,6 +274,7 @@ class _DepositsViewState extends State<_DepositsView> {
           ],
         ),
       ),
+      scroll: true,
     );
   }
 }

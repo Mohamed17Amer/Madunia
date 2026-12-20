@@ -78,6 +78,7 @@ class _TodoPageState extends State<TodoPage> {
           ),
         ),
       ),
+      scroll: true,
     );
     if (ok != true || title.text.trim().isEmpty) return;
     final id = await _repo.save(uid, id: t?.id, title: title.text, due: due, remind: remind);

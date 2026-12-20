@@ -31,6 +31,8 @@ class NotifyIds {
   static const live = 9000; // in-app notifications shown on the phone
   static const salawat = 10000; // "صلِّ على محمد" every N minutes, up to 11999
   static const salawatEnd = 12000;
+  static const buildingMaint = 12000; // + hash % 1000 (owner mode upkeep)
+  static const leaseEnd = 13000; // + hash % 1000 (contract ends in 30 days)
 }
 
 /// Notifications on the phone itself (shown even when the app is closed for

@@ -73,6 +73,8 @@ class AppUser {
   /// False = "manager only": runs the apartment but doesn't live there, so
   /// shared bills / fixed lines / the apartment chat don't include them.
   final bool livesHere;
+  /// v6: a tenant's lease — "buildingId/leaseId" (shows "My rent").
+  final String rentRef;
 
   /// Flexible roles: a custom title ("أمين الصندوق") and extra powers given
   /// on top of the role, see [AppPerm].
@@ -122,6 +124,7 @@ class AppUser {
     this.pinVersion = 0,
     this.isDemo = false,
     this.livesHere = true,
+    this.rentRef = '',
     this.roleTitle = '',
     this.extraPerms = const [],
     this.idRequired = false,
@@ -162,6 +165,7 @@ class AppUser {
     pinVersion: F.integer(m['pinVersion']),
     isDemo: F.boolean(m['isDemo']),
     livesHere: F.boolean(m['livesHere'], true),
+    rentRef: F.str(m['rentRef']),
     roleTitle: F.str(m['roleTitle']),
     extraPerms: F.strList(m['extraPerms']),
     idRequired: F.boolean(m['idRequired']),

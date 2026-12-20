@@ -78,10 +78,14 @@ class MorePage extends StatelessWidget {
                   _Item(Icons.receipt_rounded, context.t('receipts'), () => context.open('/apt/${apt.id}/receipts')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.open('/apt/${apt.id}/resident/${me.id}')),
+                  if (apt.buildingId != null && apt.buildingId!.isNotEmpty)
+                    _Item(Icons.payments_rounded, context.t('ba_building_fees'),
+                        () => context.open('/building/${apt.buildingId}/fees/${apt.id}')),
                 ],
+                if (me.rentRef.isNotEmpty) _Item(Icons.key_rounded, context.t('ba_my_rent'), () => context.open('/my-rent')),
                 if (me.isBuildingOwner) ...[
                   _Item(Icons.bolt_rounded, context.t('quick_setup'), () => context.open('/quick-setup')),
-                  _Item(Icons.apartment_rounded, context.t('buildings'), () => context.open('/buildings')),
+                  _Item(Icons.apartment_rounded, context.t('ba_buildings_manage'), () => context.open('/buildings')),
                 ],
                 _Item(Icons.credit_card_rounded, context.t('id_title'), () => context.open('/id-card')),
               ]),

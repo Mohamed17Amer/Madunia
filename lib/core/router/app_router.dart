@@ -8,6 +8,8 @@ import '../../features/auth/auth_pages.dart';
 import '../../features/bills/bill_editor_page.dart';
 import '../../features/bills/bill_sheet.dart';
 import '../../features/bills/resident_bill_page.dart';
+import '../../features/building_admin/building_admin_page.dart';
+import '../../features/building_admin/my_rent_page.dart';
 import '../../features/chat/chat_pages.dart';
 import '../../features/deposits/deposits_page.dart';
 import '../../features/developers/developers_pages.dart';
@@ -114,6 +116,13 @@ GoRouter buildRouter(SessionCubit session) {
         path: '/building/:bid',
         builder: (_, s) => BuildingPage(buildingId: s.pathParameters['bid']!),
       ),
+      // v6 — owner mode
+      GoRoute(path: '/building/:bid/manage', builder: (_, s) => BuildingAdminPage(buildingId: s.pathParameters['bid']!)),
+      GoRoute(
+        path: '/building/:bid/fees/:aptId',
+        builder: (_, s) => AptBuildingFeesPage(buildingId: s.pathParameters['bid']!, aptId: s.pathParameters['aptId']!),
+      ),
+      GoRoute(path: '/my-rent', builder: (_, _) => const MyRentPage()),
       GoRoute(path: '/platform/users', builder: (_, _) => const AllUsersPage()),
       GoRoute(
         path: '/account/new',

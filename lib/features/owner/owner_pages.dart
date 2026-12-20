@@ -98,7 +98,11 @@ class _BuildingsListState extends State<_BuildingsList> {
                               context.t(b.isCompound ? 'compound' : 'building'),
                               if (b.address.isNotEmpty) b.address,
                             ].join(' · ')),
-                            trailing: const Icon(Icons.chevron_left_rounded),
+                            trailing: IconButton.filledTonal(
+                              tooltip: context.t('ba_title'),
+                              icon: const Icon(Icons.admin_panel_settings_rounded),
+                              onPressed: () => context.open('/building/${b.id}/manage'),
+                            ),
                             onTap: () => context.open('/building/${b.id}'),
                           ),
                         ),
@@ -131,6 +135,12 @@ class BuildingPage extends StatelessWidget {
             title: Text(b?.name ?? context.t('building')),
             actions: [
               if (b != null && me != null) ...[
+                if (me.isPlatformOwner || b.ownerId == me.id)
+                  IconButton(
+                    tooltip: context.t('ba_title'),
+                    icon: const Icon(Icons.admin_panel_settings_rounded),
+                    onPressed: () => context.open('/building/${b.id}/manage'),
+                  ),
                 IconButton(
                   tooltip: context.t('quick_setup'),
                   icon: const Icon(Icons.bolt_rounded),

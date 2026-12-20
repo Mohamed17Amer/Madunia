@@ -81,6 +81,14 @@ class PaymentInfo {
     'Vodafone Cash': '*9*7*{n}*{a}#',
   };
 
+  /// A known code from the wallet's name when the manager left the code
+  /// empty (e.g. "Vodafone Cash" / "فودافون كاش").
+  static String guessUssd(String walletName) {
+    final n = walletName.toLowerCase();
+    if (n.contains('vodafone') || n.contains('فودافون')) return ussdPresets['Vodafone Cash']!;
+    return '';
+  }
+
   /// [template] with the number and amount filled in.
   static String fillUssd(String template, {String number = '', double? amount}) {
     final a = amount == null ? '' : (amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2));

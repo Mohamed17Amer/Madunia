@@ -64,8 +64,8 @@ class ReminderSettings {
     this.place = '',
     this.alarms = const [],
     this.phoneNotifications = true,
-    this.salawatOn = false,
-    this.salawatEvery = 20,
+    this.salawatOn = true,
+    this.salawatEvery = 30,
     this.salawatFrom = 8,
     this.salawatTo = 23,
   });
@@ -118,6 +118,7 @@ class ReminderSettings {
     'place': place,
     'alarms': alarms.map((a) => a.toJson()).toList(),
     'phone': phoneNotifications,
+    'salawatV': 2,
     'salawatOn': salawatOn,
     'salawatEvery': salawatEvery,
     'salawatFrom': salawatFrom,
@@ -141,8 +142,9 @@ class ReminderSettings {
       place: j['place'] as String? ?? '',
       alarms: ((j['alarms'] as List?) ?? const []).map((e) => Alarm.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       phoneNotifications: j['phone'] as bool? ?? true,
-      salawatOn: j['salawatOn'] as bool? ?? false,
-      salawatEvery: (j['salawatEvery'] as num?)?.toInt() ?? 20,
+      // settings saved before v5.1 get the new default (on, every 30 minutes)
+      salawatOn: j['salawatV'] == null ? true : j['salawatOn'] as bool? ?? true,
+      salawatEvery: j['salawatV'] == null ? 30 : (j['salawatEvery'] as num?)?.toInt() ?? 30,
       salawatFrom: (j['salawatFrom'] as num?)?.toInt() ?? 8,
       salawatTo: (j['salawatTo'] as num?)?.toInt() ?? 23,
     );

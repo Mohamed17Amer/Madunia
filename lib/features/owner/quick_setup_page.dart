@@ -113,6 +113,7 @@ class _QuickSetupPageState extends State<QuickSetupPage> {
           ],
         ),
       ),
+      scroll: true,
     );
     if (ok != true || !mounted) return;
     final n = (int.tryParse(count.text) ?? 0).clamp(0, 200);

@@ -534,7 +534,9 @@ Future<String?> promptText(
 }
 
 /// Bottom sheet that grows with the keyboard.
-Future<T?> showAppSheet<T>(BuildContext context, Widget child) {
+/// [scroll]: for forms — the sheet scrolls when it is taller than the
+/// screen (small phones, keyboard open, many people to pick from).
+Future<T?> showAppSheet<T>(BuildContext context, Widget child, {bool scroll = false}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -542,7 +544,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget child) {
     showDragHandle: true,
     builder: (c) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
-      child: Constrained(maxWidth: 640, child: child),
+      child: Constrained(maxWidth: 640, child: scroll ? SingleChildScrollView(child: child) : child),
     ),
   );
 }

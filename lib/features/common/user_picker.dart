@@ -261,6 +261,7 @@ Future<(String, String)?> createPersonInline(
         ),
       ),
     ),
+    scroll: true,
   );
 }
 
@@ -370,6 +371,7 @@ Future<void> quickAddPeople(BuildContext context, {required AppUser me, required
         );
       },
     ),
+    scroll: true,
   );
   WidgetsBinding.instance.addPostFrameCallback((_) {
     name.dispose();

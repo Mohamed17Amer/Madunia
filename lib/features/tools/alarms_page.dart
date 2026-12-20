@@ -69,6 +69,7 @@ class _AlarmsPageState extends State<AlarmsPage> {
           ),
         ),
       ),
+      scroll: true,
     );
     if (ok != true) return;
     final list = [...?_s?.alarms];

@@ -9,6 +9,7 @@ import '../../core/services/attachments_repo.dart';
 import '../../core/services/bills_repo.dart';
 import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/pay_bridge.dart';
 import '../../core/widgets/attachments.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
@@ -280,12 +281,32 @@ class _MethodInfo extends StatelessWidget {
 
     Widget dialButton(String template, String number) {
       final code = PaymentInfo.fillUssd(template, number: number, amount: amount());
-      return FilledButton.tonalIcon(
-        icon: const Icon(Icons.dialpad_rounded),
-        label: Text('${context.t('dial_code')}  $code', textDirection: TextDirection.ltr),
-        onPressed: () => go(() => Launch.dial(code)),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            icon: const Icon(Icons.bolt_rounded),
+            label: Text(context.t('pay_ussd_direct')),
+            onPressed: () => go(() async {
+              await PayBridge.ussd(code);
+              return true;
+            }),
+          ),
+          Text(code, textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        ],
       );
     }
+
+    Widget instapayButton() => FilledButton.icon(
+      icon: const Icon(Icons.account_balance_rounded),
+      label: Text(context.t('open_instapay')),
+      onPressed: () => go(() async {
+        // the handle is copied first so it can be pasted inside InstaPay
+        if (info.instapayHandle.isNotEmpty) await Launch.copy(info.instapayHandle);
+        if (context.mounted && info.instapayHandle.isNotEmpty) showSnack(context, context.t('instapay_handle_copied'));
+        return PayBridge.openInstapay(link: info.instapayInside ? '' : info.instapayLink);
+      }),
+    );
 
     final children = <Widget>[];
     if (method.startsWith('x:')) {
@@ -317,7 +338,14 @@ class _MethodInfo extends StatelessWidget {
             if (info.instapayHandle.isNotEmpty) {
               children.add(copyRow(context.t('instapay_handle'), info.instapayHandle));
             }
-            if (info.instapayLink.isNotEmpty) children.add(linkButtons(info.instapayLink, insideFirst: info.instapayInside));
+            children.add(instapayButton());
+            if (info.instapayLink.isNotEmpty) {
+              children.add(OutlinedButton.icon(
+                icon: const Icon(Icons.web_rounded),
+                label: Text(context.t('open_inside')),
+                onPressed: () => go(() => Launch.url(info.instapayLink, inside: true)),
+              ));
+            }
           }
         case 'wallet':
           if (!info.hasWallet) {
@@ -327,7 +355,12 @@ class _MethodInfo extends StatelessWidget {
               info.walletName.isEmpty ? context.t('wallet_number') : info.walletName,
               info.walletNumber,
             ));
-            if (info.walletUssd.isNotEmpty) children.add(dialButton(info.walletUssd, info.walletNumber));
+            final code = info.walletUssd.isNotEmpty ? info.walletUssd : PaymentInfo.guessUssd(info.walletName);
+            if (code.isNotEmpty) {
+              children.add(dialButton(code, info.walletNumber));
+            } else {
+              children.add(Text(context.t('wallet_no_code'), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)));
+            }
           }
         default:
           children.add(Text(info.cashNote.isEmpty ? context.t('cash_default') : info.cashNote));
