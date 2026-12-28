@@ -1,0 +1,32 @@
+# Publishes firestore.rules when it changes on a release/** branch (and by hand).
+# The rules are compiled by Firebase before they go live; a rule with an error is rejected
+# and the old rules stay. Needs FIREBASE_SERVICE_ACCOUNT with the role Firebase Rules Admin.
+name: Firestore rules
+on:
+  push:
+    branches: ['release/**']
+    paths: ['firestore.rules', 'firebase.json']
+  workflow_dispatch:
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Deploy rules
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$SA" || { echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing"; exit 1; }
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools deploy --only firestore:rules --project mdunia-4de29 --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
