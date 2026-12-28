@@ -1,0 +1,58 @@
+# Builds the Flutter web app and publishes it to Firebase Hosting (https://mdunia-4de29.web.app)
+# on every push to release/** (docs-only pushes are skipped) and by hand.
+# Needs the secret FIREBASE_SERVICE_ACCOUNT (JSON key of a service account with
+# Firebase Hosting Admin + API Keys Viewer + Service Account User).
+name: Web -> Firebase Hosting
+run-name: Web -> Firebase Hosting (${{ github.ref_name }})
+on:
+  push:
+    branches: ['release/**']
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+concurrency:
+  group: web-firebase
+  cancel-in-progress: false
+permissions:
+  contents: read
+  checks: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SITE_URL: https://mdunia-4de29.web.app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: test -n "$SA" || { echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing"; exit 1; }
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ vars.FLUTTER_VERSION || '3.44.6' }}
+          cache: true
+      - run: flutter pub get
+      - name: Build web
+        run: |
+          flutter build web --release
+          echo "${{ github.sha }}" > build/web/build.txt
+      - name: Deploy (live channel)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: mdunia-4de29
+          channelId: live
+      - name: Health (the site serves this commit)
+        run: |
+          for i in 1 2 3 4 5 6; do
+            live="$(curl -fsS "$SITE_URL/build.txt?t=$(date +%s)" || true)"
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/")"
+            echo "try $i: http=$code build=$live"
+            if [ "$code" = "200" ] && [ "$live" = "${{ github.sha }}" ]; then
+              echo "OK $SITE_URL serves ${{ github.sha }}" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE_URL does not serve this commit yet"; exit 1
