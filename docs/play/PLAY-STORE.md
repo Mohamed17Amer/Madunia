@@ -35,7 +35,7 @@
 ```
 
 **Category:** Finance (أو House & Home) · **Tags:** Budget, Bills, Roommates
-**Contact email:** إيميلك · **Website:** https://mdunia-4de29.web.app
+**Contact email:** dev.cs.mohamed@gmail.com · **Website:** https://mdunia-4de29.web.app
 **Privacy policy URL:** https://mdunia-4de29.web.app/privacy.html
 
 **Screenshots:** 4–8 لقطات موبايل (1080×1920 أو أكبر، 9:16): الفاتورة، الداشبورد، الدفتر، الشات، الاشتراك.
@@ -93,3 +93,7 @@ Category: **Utility, Productivity, Communication, or Other** → كل الأسئ
 3. ضيف إيميلات المختبرين (12 على الأقل لو الحساب شخصي اتعمل بعد نوفمبر 2023) ويفضلوا مشتركين 14 يوم متواصلين.
 4. بعدها: Production → Apply for production access.
 5. بعد ما ترفع: Setup → App integrity → خد **SHA-256 بتاعة App signing key** (مش بتاعة الـ upload key بس) وحطها في Firebase → Project settings → Android app → Add fingerprint، وبعدها فعّل App Check.
+
+## 4) بصمات المفاتيح
+- Upload key (madunia-upload.jks): `16:A1:29:C4:01:B8:ED:7A:67:7B:48:74:54:48:20:0C:AC:B4:8A:BB:2E:0B:50:CA:89:AA:31:B8:D2:8A:93:61`
+- App signing key (من Play بعد أول رفع): تتضاف هنا وفي Firebase.
