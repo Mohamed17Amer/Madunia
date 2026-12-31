@@ -1512,4 +1512,13 @@ const Map<String, String> stringsEn = {
   'sub_pay_note': 'Payment note',
   'sub_grace_days': 'Grace days',
   'sub_limit_residents': 'This apartment plan reached its maximum residents — renew or change the plan',
+  'share_title': 'Split the subscription on residents',
+  'share_hint': 'Every month on the 28th each resident gets a "Madunia subscription" line. Monthly {monthly} split on {n} residents. Unpaid after 7 days makes the app read-only for them.',
+  'share_excluded': 'Left out of the split',
+  'share_nobody': 'No living residents right now',
+  'share_lock_banner': 'Your Madunia subscription is overdue ({amount}) — read-only until you pay.',
+  'share_pay_now': 'Pay now',
+  'share_lock_chat': 'Read-only until the subscription is paid. You can still message the apartment manager privately.',
+  'share_lock_action': 'Read-only until the Madunia subscription is paid.',
+  'act_sub_share_posted': 'Posted the monthly subscription share',
 };

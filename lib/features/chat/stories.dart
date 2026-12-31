@@ -9,6 +9,7 @@ import '../../core/models/chat.dart';
 import '../../core/services/attachments_repo.dart';
 import '../../core/services/chat_repo.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/sub_share_service.dart';
 import '../../core/session/perms.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/attachments.dart';
@@ -205,6 +206,10 @@ class _ComposerState extends State<_Composer> {
 
   Future<void> _post() async {
     if (_text.text.trim().isEmpty && _photo == null) return;
+    if (SubShareService.locked) {
+      showSnack(context, context.t('share_lock_action'), error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       String? att;

@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/models/bill_item.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/sub_share_service.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
@@ -118,16 +120,25 @@ class _AptLoaderState extends State<AptLoader> {
     // Subscriptions: only apartments the platform owner marked are affected.
     final readOnly = !me.isPlatformOwner && apt.sub.readOnly();
     final banner = apt.sub.needsAttention() && (manage || readOnly);
-    return StreamView<List<AppUser>>(
-      stream: _residents,
-      builder: (context, list) {
-        final page = widget.builder(context, AptData(apt, list, me, manage && !readOnly, readOnly: readOnly));
-        if (!banner) return page;
-        return Column(
-          children: [
-            SubBanner(sub: apt.sub, type: 'apartment', id: apt.id, canAct: manage),
-            Expanded(child: page),
-          ],
+    return ValueListenableBuilder<BillItem?>(
+      valueListenable: SubShareService.lock,
+      builder: (context, late, _) {
+        // Personal lock: this resident hasn't paid the subscription share 7 days after the 28th.
+        final personal = late != null && !manage && me.apartmentId == apt.id;
+        final ro = readOnly || personal;
+        return StreamView<List<AppUser>>(
+          stream: _residents,
+          builder: (context, list) {
+            final page = widget.builder(context, AptData(apt, list, me, manage && !ro, readOnly: ro));
+            if (!banner && !personal) return page;
+            return Column(
+              children: [
+                if (banner) SubBanner(sub: apt.sub, type: 'apartment', id: apt.id, canAct: manage),
+                if (personal) ShareLockBanner(item: late, me: me),
+                Expanded(child: page),
+              ],
+            );
+          },
         );
       },
     );

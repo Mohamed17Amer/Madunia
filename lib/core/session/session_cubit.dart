@@ -10,6 +10,7 @@ import '../services/auth_service.dart';
 import '../services/biometric_service.dart';
 import '../services/places_repo.dart';
 import '../services/recurring_service.dart';
+import '../services/sub_share_service.dart';
 import '../services/users_repo.dart';
 import 'prefs.dart';
 
@@ -292,7 +293,9 @@ class SessionCubit extends Cubit<SessionState> {
     }
     _aptSub = _places.watchApartment(aptId).listen((a) {
       emit(state.copyWith(apartment: a, clearApartment: a == null));
+      SubShareService.watch(state.user, a);
       if (a != null) _runRecurringOnce(a.id);
+      if (a != null) _runSubShareOnce(a);
     }, onError: (e) => log('apartment stream: $e'));
   }
 
@@ -308,7 +311,22 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
+  String? _ranSubShareFor;
+  Future<void> _runSubShareOnce(Apartment a) async {
+    final key = '${a.id}/${DateTime.now().month}';
+    if (_ranSubShareFor == key) return;
+    _ranSubShareFor = key;
+    final u = state.user;
+    if (u == null) return;
+    try {
+      await const SubShareService().runDue(apt: a, actor: u);
+    } catch (e) {
+      log('subscription share failed: $e');
+    }
+  }
+
   Future<void> logout() async {
+    SubShareService.watch(null, null);
     await _userSub?.cancel();
     await _aptSub?.cancel();
     _userSub = null;

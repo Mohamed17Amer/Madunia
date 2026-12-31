@@ -121,6 +121,8 @@ class Apartment {
   final Map<int, LedgerYear> ledgerYears;
   /// Set by the platform owner; most apartments are exempt (not required).
   final Subscription sub;
+  /// People the manager left out of the monthly subscription share.
+  final List<String> subShareExcluded;
 
   const Apartment({
     required this.id,
@@ -141,6 +143,7 @@ class Apartment {
     this.chatEnabled = true,
     this.ledgerYears = const {},
     this.sub = Subscription.none,
+    this.subShareExcluded = const [],
   });
 
   /// Settings of one year; a year never set follows "share the book with residents".
@@ -164,6 +167,7 @@ class Apartment {
     storiesMode: F.str(m['storiesMode'], 'open'),
     chatEnabled: F.boolean(m['chatEnabled'], true),
     sub: Subscription.fromMap(F.map(m['sub'])),
+    subShareExcluded: F.strList(m['subShareExcluded']),
     ledgerYears: {
       for (final e in F.map(m['ledgerYears']).entries)
         if (int.tryParse(e.key) != null)
