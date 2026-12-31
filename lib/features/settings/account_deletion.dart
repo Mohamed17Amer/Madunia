@@ -12,8 +12,8 @@ import '../../core/widgets/ui.dart';
 /// Public pages required by Google Play (also linked from the store listing).
 class LegalLinks {
   LegalLinks._();
-  static const privacy = 'https://amm-team.web.app/madunia-privacy';
-  static const deleteAccount = 'https://amm-team.web.app/madunia-delete-account';
+  static const privacy = 'https://mdunia-4de29.web.app/privacy.html';
+  static const deleteAccount = 'https://mdunia-4de29.web.app/delete-account.html';
 }
 
 /// "Delete my account": accounts are made by the apartment manager, so the
