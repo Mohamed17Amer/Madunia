@@ -65,6 +65,8 @@ class BillItem {
   final String? templateId;
   final int attachmentsCount;
   final String createdByName;
+  /// '' for normal lines, 'subscription' for the monthly subscription share.
+  final String kind;
 
   const BillItem({
     required this.id,
@@ -87,6 +89,7 @@ class BillItem {
     this.templateId,
     this.attachmentsCount = 0,
     this.createdByName = '',
+    this.kind = '',
   });
 
   factory BillItem.fromMap(Map<String, dynamic> m, String id, String userId) {
@@ -112,6 +115,7 @@ class BillItem {
       templateId: F.strOrNull(m['templateId']) ?? F.strOrNull(extra['templateId']),
       attachmentsCount: F.integer(m['attachmentsCount']),
       createdByName: F.str(m['createdByName']),
+      kind: F.str(m['kind']),
     );
   }
 

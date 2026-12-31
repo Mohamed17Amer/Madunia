@@ -89,6 +89,8 @@ class SubsRepo {
           'endsAt': Timestamp.fromDate(to),
           'maxResidents': plan.maxResidents,
           'maxApartments': plan.maxApartments,
+          'planPrice': plan.price,
+          'planMonths': plan.months,
           if (note.trim().isNotEmpty) 'note': note.trim(),
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedByName': actor.displayName,

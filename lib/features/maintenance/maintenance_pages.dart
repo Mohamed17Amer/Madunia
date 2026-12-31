@@ -56,7 +56,7 @@ class _ListState extends State<_List> {
         heroTag: 'new_maint',
         icon: const Icon(Icons.add_rounded),
         label: Text(context.t('new_request')),
-        onPressed: () => showMaintenanceEditor(context, d),
+        onPressed: d.readOnly ? null : () => showMaintenanceEditor(context, d),
       ),
       body: StreamView<List<MaintenanceRequest>>(
         stream: _stream,

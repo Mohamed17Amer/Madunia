@@ -75,6 +75,9 @@ class Subscription {
   final int maxApartments;
   final String note;
   final String updatedByName;
+  /// Copied from the plan when activated: price for [planMonths] months.
+  final double planPrice;
+  final int planMonths;
 
   const Subscription({
     this.required = false,
@@ -88,7 +91,12 @@ class Subscription {
     this.maxApartments = 0,
     this.note = '',
     this.updatedByName = '',
+    this.planPrice = 0,
+    this.planMonths = 1,
   });
+
+  /// What the apartment pays per month (split on residents on the 28th).
+  double get monthlyFee => planMonths <= 0 ? planPrice : planPrice / planMonths;
 
   static const none = Subscription();
 
@@ -104,6 +112,8 @@ class Subscription {
     maxApartments: F.integer(m['maxApartments']),
     note: F.str(m['note']),
     updatedByName: F.str(m['updatedByName']),
+    planPrice: F.dbl(m['planPrice']),
+    planMonths: F.integer(m['planMonths'], 1).clamp(1, 60),
   );
 
   /// The paid end, or the trial end, whichever is later.

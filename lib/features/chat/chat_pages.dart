@@ -10,11 +10,13 @@ import '../../core/l10n/labels.dart';
 import '../../core/media/voice.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
+import '../../core/models/bill_item.dart';
 import '../../core/models/chat.dart';
 import '../../core/router/nav.dart';
 import '../../core/services/attachments_repo.dart';
 import '../../core/services/chat_repo.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/sub_share_service.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/arabic.dart';
@@ -555,7 +557,22 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                     trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _reply = null)),
                   ),
                 ),
-              _composer(context),
+              ValueListenableBuilder<BillItem?>(
+                valueListenable: SubShareService.lock,
+                builder: (context, late, _) {
+                  final mgr = context.read<SessionCubit>().state.apartment?.managerId;
+                  final withManager = chat.isDirect && mgr != null && chat.members.contains(mgr);
+                  if (late == null || withManager) return _composer(context);
+                  return SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(context.t('share_lock_chat'), textAlign: TextAlign.center,
+                          style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ),
+                  );
+                },
+              ),
               if (_panel) _emojiPanel(context),
             ],
           ),

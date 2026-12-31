@@ -6,7 +6,9 @@ import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/subscription.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/sub_share_service.dart';
 import '../../core/services/subs_repo.dart';
+import '../../core/services/users_repo.dart';
 import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/dates.dart';
@@ -93,6 +95,10 @@ class MySubscriptionPage extends StatelessWidget {
                 ],
                 if (s == SubStatus.exempt)
                   Padding(padding: const EdgeInsets.all(8), child: Text(context.t('sub_exempt_hint'))),
+                if (type == 'apartment' && s != SubStatus.exempt && sub.monthlyFee > 0) ...[
+                  const Gap(16),
+                  _ShareSection(aptId: id, sub: sub, me: me),
+                ],
                 const Gap(16),
                 SectionTitle(context.t('sub_plans')),
                 StreamView<List<SubPlan>>(
@@ -787,4 +793,68 @@ class _SettingsFormState extends State<_SettingsForm> {
       ],
     ),
   );
+}
+
+
+/// Manager: who shares the monthly subscription (posted on the 28th).
+class _ShareSection extends StatelessWidget {
+  final String aptId;
+  final Subscription sub;
+  final AppUser me;
+  const _ShareSection({required this.aptId, required this.sub, required this.me});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamView<Apartment?>(
+      stream: const PlacesRepo().watchApartment(aptId),
+      builder: (context, apt) {
+        if (apt == null) return const SizedBox.shrink();
+        return StreamView<List<AppUser>>(
+          stream: const UsersRepo().watchApartment(aptId),
+          builder: (context, users) {
+            final living = users.where((u) => u.active && u.livesHere).toList()
+              ..sort((a, b) => a.displayName.compareTo(b.displayName));
+            final inSplit = living.where((u) => !apt.subShareExcluded.contains(u.id)).map((u) => u.id).toList();
+            final split = SubShareService.shares(sub.monthlyFee, inSplit);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionTitle(context.t('share_title')),
+                Text(
+                  context.tf('share_hint', {
+                    'monthly': Money.format(sub.monthlyFee),
+                    'n': inSplit.length,
+                  }),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const Gap(8),
+                Card(
+                  child: Column(
+                    children: [
+                      for (final u in living)
+                        SwitchListTile(
+                          value: !apt.subShareExcluded.contains(u.id),
+                          title: Text(u.displayName),
+                          subtitle: Text(split.containsKey(u.id)
+                              ? Money.format(split[u.id]!)
+                              : context.t('share_excluded')),
+                          onChanged: (on) {
+                            final list = [...apt.subShareExcluded]..remove(u.id);
+                            if (!on) list.add(u.id);
+                            const PlacesRepo().updateApartment(aptId, me, {'subShareExcluded': list}).catchError((_) {
+                              if (context.mounted) showSnack(context, context.t('err_generic'), error: true);
+                            });
+                          },
+                        ),
+                      if (living.isEmpty) ListTile(title: Text(context.t('share_nobody'))),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 }
