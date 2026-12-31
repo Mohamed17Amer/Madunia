@@ -1,8 +1,8 @@
 # Tests and deploys the Cloud Functions in functions/ (sign-in server) when they change
 # on release/**, and by hand. Needs FIREBASE_SERVICE_ACCOUNT with: Cloud Functions Admin,
 # Cloud Run Admin, Cloud Build Editor, Artifact Registry Administrator, Service Usage Admin,
-# Service Account User. The functions' runtime account needs Service Account Token Creator
-# (to sign the login tokens).
+# Service Account User. The functions run as madunia-functions@ (Cloud Datastore User +
+# Service Account Token Creator on itself, to sign the login tokens).
 name: Functions
 on:
   push:

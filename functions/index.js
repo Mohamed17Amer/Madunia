@@ -11,7 +11,14 @@ const L = require('./lib');
 admin.initializeApp();
 const db = admin.firestore();
 const FV = admin.firestore.FieldValue;
-setGlobalOptions({ region: 'europe-west1', maxInstances: 20, memory: '256MiB' });
+// Runs as its own service account (made once, see docs/CHANGES-13.md): it reads/writes
+// Firestore and signs the login tokens (Service Account Token Creator on itself).
+setGlobalOptions({
+  region: 'europe-west1',
+  maxInstances: 20,
+  memory: '256MiB',
+  serviceAccount: 'madunia-functions@mdunia-4de29.iam.gserviceaccount.com',
+});
 
 const CODES = {
   err_user_not_found: 'not-found', err_user_disabled: 'permission-denied', err_pin_locked: 'resource-exhausted',
