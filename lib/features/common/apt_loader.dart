@@ -9,17 +9,21 @@ import '../../core/services/users_repo.dart';
 import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/ui.dart';
+import '../subscription/sub_banner.dart';
 
 /// Everything a page about one apartment needs.
 class AptData {
   final Apartment apt;
   final List<AppUser> residents;
   final AppUser me;
+  /// Manager powers — false while the subscription is read-only.
   final bool canManage;
-  const AptData(this.apt, this.residents, this.me, this.canManage);
+  /// The apartment's subscription ended (after grace): look, do not change.
+  final bool readOnly;
+  const AptData(this.apt, this.residents, this.me, this.canManage, {this.readOnly = false});
 
-  /// Manager powers or one given power (see AppPerm).
-  bool can(String perm) => canManage || (me.apartmentId == apt.id && me.has(perm));
+  /// Manager powers or one given power (see AppPerm). Off while read-only.
+  bool can(String perm) => !readOnly && (canManage || (me.apartmentId == apt.id && me.has(perm)));
 
   AppUser? residentById(String id) {
     for (final r in residents) {
@@ -111,10 +115,21 @@ class _AptLoaderState extends State<AptLoader> {
     if ((widget.requireManage || widget.requirePerm != null) && !allowed) {
       return EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'));
     }
+    // Subscriptions: only apartments the platform owner marked are affected.
+    final readOnly = !me.isPlatformOwner && apt.sub.readOnly();
+    final banner = apt.sub.needsAttention() && (manage || readOnly);
     return StreamView<List<AppUser>>(
       stream: _residents,
-      builder: (context, list) =>
-          widget.builder(context, AptData(apt, list, me, manage)),
+      builder: (context, list) {
+        final page = widget.builder(context, AptData(apt, list, me, manage && !readOnly, readOnly: readOnly));
+        if (!banner) return page;
+        return Column(
+          children: [
+            SubBanner(sub: apt.sub, type: 'apartment', id: apt.id, canAct: manage),
+            Expanded(child: page),
+          ],
+        );
+      },
     );
   }
 }

@@ -36,7 +36,7 @@ class MaintTab extends StatelessWidget {
         heroTag: 'add_maint',
         icon: const Icon(Icons.add_task_rounded),
         label: Text(context.t('ba_add_maint')),
-        onPressed: () => showAppSheet<void>(context, _MaintEditor(d: d), scroll: true),
+        onPressed: () => adminSheet(context, d, _MaintEditor(d: d), scroll: true),
       ),
       body: d.maint.isEmpty
           ? EmptyState(icon: Icons.build_circle_rounded, title: context.t('ba_no_maint'), message: context.t('ba_maint_hint'))
@@ -55,10 +55,10 @@ class MaintTab extends StatelessWidget {
                           if (t.vendorName.isNotEmpty) t.vendorName,
                         ].join(' • ')),
                         trailing: FilledButton.tonal(
-                          onPressed: () => showAppSheet<void>(context, _DoneSheet(d: d, task: t), scroll: true),
+                          onPressed: () => adminSheet(context, d, _DoneSheet(d: d, task: t), scroll: true),
                           child: Text(context.t('ba_done')),
                         ),
-                        onTap: () => showAppSheet<void>(context, _MaintEditor(d: d, edit: t), scroll: true),
+                        onTap: () => adminSheet(context, d, _MaintEditor(d: d, edit: t), scroll: true),
                       ),
                     ),
                 ],
@@ -237,7 +237,7 @@ class StaffTab extends StatelessWidget {
         heroTag: 'add_staff',
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: Text(context.t('ba_add_staff')),
-        onPressed: () => showAppSheet<void>(context, _StaffEditor(d: d), scroll: true),
+        onPressed: () => adminSheet(context, d, _StaffEditor(d: d), scroll: true),
       ),
       body: d.staff.isEmpty
           ? EmptyState(icon: Icons.engineering_rounded, title: context.t('ba_no_staff'), message: context.t('ba_staff_hint'))
@@ -263,7 +263,7 @@ class StaffTab extends StatelessWidget {
                             context.t(done ? 'ba_salary_paid' : 'ba_salary_due'),
                             color: done ? const Color(0xFF2E7D6B) : const Color(0xFFC77700),
                           ),
-                          onTap: () => showAppSheet<void>(context, _StaffSheet(d: d, staff: s), scroll: true),
+                          onTap: () => adminSheet(context, d, _StaffSheet(d: d, staff: s), scroll: true),
                         ),
                       );
                     }),
@@ -333,7 +333,7 @@ class _StaffSheet extends StatelessWidget {
                 label: Text(context.t('edit')),
                 onPressed: () {
                   Navigator.pop(context);
-                  showAppSheet<void>(context, _StaffEditor(d: d, edit: s), scroll: true);
+                  adminSheet(context, d, _StaffEditor(d: d, edit: s), scroll: true);
                 },
               ),
             ],

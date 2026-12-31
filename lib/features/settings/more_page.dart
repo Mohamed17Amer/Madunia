@@ -6,6 +6,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/l10n/labels.dart';
 import '../../core/models/app_user.dart';
 import '../../core/router/nav.dart';
+import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/session/settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
@@ -76,6 +77,9 @@ class MorePage extends StatelessWidget {
                   _Item(Icons.rule_rounded, context.t('rules'), () => context.open('/apt/${apt.id}/rules')),
                   _Item(Icons.forum_rounded, context.t('inquiries'), () => context.open('/apt/${apt.id}/inquiries')),
                   _Item(Icons.receipt_rounded, context.t('receipts'), () => context.open('/apt/${apt.id}/receipts')),
+                  if (Perms.canManageApartment(me, apt))
+                    _Item(Icons.workspace_premium_rounded, context.t('sub_title'),
+                        () => context.open('/subscription/apartment/${apt.id}')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.open('/apt/${apt.id}/resident/${me.id}')),
                   if (apt.buildingId != null && apt.buildingId!.isNotEmpty)

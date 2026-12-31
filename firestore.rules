@@ -66,14 +66,60 @@ service cloud.firestore {
     match /devices/{id} { allow read, write: if false; }
     match /deviceCodes/{id} { allow read, write: if false; }
 
-    // Everything else (apartments, buildings, monthlyDebits, notifications,
-    // attachments, system, platform): any app session.
+    // ---- Subscriptions (v7.2): only the platform owner sets them ----
+    // The owner signs in through the sign-in server, so request.auth.uid is the user id.
+    function platformOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platformOwner';
+    }
+    function subUntouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sub']);
+    }
+    function noSubOnCreate() {
+      return !('sub' in request.resource.data);
+    }
+
+    match /apartments/{aptId} {
+      allow read, delete: if signedIn();
+      allow create: if signedIn() && (noSubOnCreate() || platformOwner());
+      allow update: if signedIn() && (subUntouched() || platformOwner());
+      match /{rest=**} {
+        allow read, write: if signedIn();
+      }
+    }
+    match /buildings/{buildingId} {
+      allow read, delete: if signedIn();
+      allow create: if signedIn() && (noSubOnCreate() || platformOwner());
+      allow update: if signedIn() && (subUntouched() || platformOwner());
+      match /{rest=**} {
+        allow read, write: if signedIn();
+      }
+    }
+    match /plans/{id} {
+      allow read: if signedIn();
+      allow write: if platformOwner();
+    }
+    match /subPayments/{id} {
+      allow read, write: if platformOwner();
+    }
+    match /subRequests/{id} {
+      allow create: if signedIn() && request.resource.data.done == false;
+      allow read, update, delete: if platformOwner();
+    }
+    match /platform/{docId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && (docId != 'subscriptions' || platformOwner());
+    }
+
+    // Everything else (monthlyDebits, notifications, attachments, system...): any app session.
     // `users` and the portfolio collections are excluded on purpose: rules are
     // OR-ed, and a catch-all would cancel the stricter checks above.
     match /{collection}/{rest=**} {
       allow read, write: if signedIn()
         && !(collection in ['users', 'developers', 'portfolio_projects', 'portfolio', 'portfolio_admins',
-                           'userAuth', 'authState', 'devices', 'deviceCodes']);
+                           'userAuth', 'authState', 'devices', 'deviceCodes',
+                           'apartments', 'buildings', 'plans', 'subPayments', 'subRequests', 'platform']);
     }
   }
 }

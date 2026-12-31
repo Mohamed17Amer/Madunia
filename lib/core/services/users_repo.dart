@@ -4,6 +4,8 @@ import '../firebase/fast.dart';
 import '../firebase/refs.dart';
 import '../models/app_user.dart';
 import '../models/bill_item.dart';
+import '../models/subscription.dart';
+import 'subs_repo.dart';
 
 class UsersRepo {
   const UsersRepo();
@@ -90,6 +92,7 @@ class UsersRepo {
     final name = normalize(username);
     if (name.isEmpty) throw ArgumentError('username');
     if (await isTaken(name)) throw const UsernameTaken();
+    if (apartmentId != null && apartmentId.isNotEmpty) await _checkResidentLimit(apartmentId);
     // doc() + set() instead of add(): we get the id at once, and on a weak
     // network the write is kept locally instead of blocking the screen.
     final ref = Refs.usersCol().doc();
@@ -103,6 +106,21 @@ class UsersRepo {
       roomLabel: roomLabel,
     )));
     return ref.id;
+  }
+
+  /// The apartment's plan may cap the number of residents (0 = no cap).
+  Future<void> _checkResidentLimit(String apartmentId) async {
+    try {
+      final apt = await Refs.apartment(apartmentId).get();
+      final sub = Subscription.fromMap(F.map(apt.data()?['sub']));
+      if (!sub.required || sub.maxResidents <= 0) return;
+      final count = await Refs.usersCol().where('apartmentId', isEqualTo: apartmentId).count().get();
+      if ((count.count ?? 0) >= sub.maxResidents) throw const SubLimitReached();
+    } on SubLimitReached {
+      rethrow;
+    } catch (_) {
+      // offline / no count: do not block adding people
+    }
   }
 
   /// Waits for the server a moment; after that the write stays queued on

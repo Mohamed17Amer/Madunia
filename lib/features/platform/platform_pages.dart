@@ -174,6 +174,13 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                       ),
                       const Divider(height: 1),
                       ListTile(
+                        leading: const Icon(Icons.workspace_premium_rounded),
+                        title: Text(context.t('sub_console')),
+                        subtitle: Text(context.t('sub_console_hint')),
+                        onTap: () => context.open('/platform/subs'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         leading: const Icon(Icons.manage_search_rounded),
                         title: Text(context.t('all_users')),
                         onTap: () => context.open('/platform/users'),

@@ -6,6 +6,7 @@ import '../../core/io/table_export.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/apartment.dart';
 import '../../core/models/building_admin.dart';
+import '../../core/router/nav.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/utils/dates.dart';
@@ -13,6 +14,7 @@ import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../subscription/sub_banner.dart';
 import 'admin_common.dart';
 import 'admin_money_tabs.dart';
 import 'admin_ops_tabs.dart';
@@ -43,7 +45,7 @@ class BuildingAdminPage extends StatelessWidget {
             body: EmptyState(icon: Icons.lock_rounded, title: context.t('no_access'), message: context.t('ba_owner_only')),
           );
         }
-        return _AdminShell(building: b);
+        return _AdminShell(building: b, readOnly: !me.isPlatformOwner && b.sub.readOnly());
       },
     );
   }
@@ -51,14 +53,15 @@ class BuildingAdminPage extends StatelessWidget {
 
 class _AdminShell extends StatefulWidget {
   final Building building;
-  const _AdminShell({required this.building});
+  final bool readOnly;
+  const _AdminShell({required this.building, this.readOnly = false});
 
   @override
   State<_AdminShell> createState() => _AdminShellState();
 }
 
 class _AdminShellState extends State<_AdminShell> {
-  late final AdminData _d = AdminData(widget.building.id);
+  late final AdminData _d = AdminData(widget.building.id)..readOnly = widget.readOnly;
   bool _scheduled = false;
 
   @override
@@ -73,6 +76,12 @@ class _AdminShellState extends State<_AdminShell> {
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) scheduleOwnerReminders(context, _d).catchError((_) {});
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdminShell old) {
+    super.didUpdateWidget(old);
+    _d.readOnly = widget.readOnly;
   }
 
   @override
@@ -98,14 +107,32 @@ class _AdminShellState extends State<_AdminShell> {
       child: Scaffold(
         appBar: AppBar(
           title: Text('${context.t('ba_title')} — ${widget.building.name}'),
-          actions: const [ShotButton()],
+          actions: [
+            IconButton(
+              tooltip: context.t('sub_title'),
+              icon: const Icon(Icons.workspace_premium_rounded),
+              onPressed: () => context.open('/subscription/building/${widget.building.id}'),
+            ),
+            const ShotButton(),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [for (final t in tabs) Tab(icon: Icon(t.$1, size: 20), text: context.t(t.$2))],
           ),
         ),
-        body: ListenableBuilder(
+        body: Column(
+          children: [
+            if (widget.building.sub.needsAttention())
+              SubBanner(sub: widget.building.sub, type: 'building', id: widget.building.id, canAct: true),
+            Expanded(child: _body()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body() => ListenableBuilder(
           listenable: _d,
           builder: (context, _) => !_d.ready
               ? const LoadingView()
@@ -120,10 +147,7 @@ class _AdminShellState extends State<_AdminShell> {
                     _ReportTab(d: _d, building: widget.building),
                   ],
                 ),
-        ),
-      ),
-    );
-  }
+        );
 }
 
 // ---------------- overview ----------------
