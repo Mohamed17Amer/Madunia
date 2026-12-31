@@ -230,7 +230,7 @@ Future<void> showSwitchUserSheet(BuildContext context) => showAppSheet<void>(
                         final r = await attemptWithPin(
                           context,
                           accountName: a.displayName,
-                          attempt: (pin) => cubit.switchTo(a, pin: pin),
+                          attempt: (pin, code) => cubit.switchTo(a, pin: pin, code: code),
                         );
                         if (!context.mounted) return;
                         if (r.ok) {

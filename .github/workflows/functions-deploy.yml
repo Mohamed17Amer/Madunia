@@ -1,0 +1,54 @@
+# Tests and deploys the Cloud Functions in functions/ (sign-in server) when they change
+# on release/**, and by hand. Needs FIREBASE_SERVICE_ACCOUNT with: Cloud Functions Admin,
+# Cloud Run Admin, Cloud Build Editor, Artifact Registry Administrator, Service Usage Admin,
+# Service Account User. The functions' runtime account needs Service Account Token Creator
+# (to sign the login tokens).
+name: Functions
+on:
+  push:
+    branches: ['release/**']
+    paths: ['functions/**', 'firebase.json']
+  pull_request:
+    paths: ['functions/**']
+  workflow_dispatch:
+concurrency:
+  group: functions-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+        working-directory: functions
+      - name: Deploy
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$SA" || { echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing"; exit 1; }
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools deploy --only functions --project mdunia-4de29 --non-interactive --force
+          rm -f "$RUNNER_TEMP/sa.json"

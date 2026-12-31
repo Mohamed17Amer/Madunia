@@ -59,13 +59,21 @@ service cloud.firestore {
       }
     }
 
+    // v7 sign-in server data (PIN hashes, trusted devices, device codes,
+    // wrong-try counters): only Cloud Functions (Admin SDK) touch these.
+    match /userAuth/{id} { allow read, write: if false; }
+    match /authState/{id} { allow read, write: if false; }
+    match /devices/{id} { allow read, write: if false; }
+    match /deviceCodes/{id} { allow read, write: if false; }
+
     // Everything else (apartments, buildings, monthlyDebits, notifications,
     // attachments, system, platform): any app session.
     // `users` and the portfolio collections are excluded on purpose: rules are
     // OR-ed, and a catch-all would cancel the stricter checks above.
     match /{collection}/{rest=**} {
       allow read, write: if signedIn()
-        && !(collection in ['users', 'developers', 'portfolio_projects', 'portfolio', 'portfolio_admins']);
+        && !(collection in ['users', 'developers', 'portfolio_projects', 'portfolio', 'portfolio_admins',
+                           'userAuth', 'authState', 'devices', 'deviceCodes']);
     }
   }
 }
