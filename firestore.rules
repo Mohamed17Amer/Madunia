@@ -107,6 +107,13 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.done == false;
       allow read, update, delete: if platformOwner();
     }
+    // Seasonal greetings: platform-wide ones only from the platform owner.
+    match /greetings/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && (request.resource.data.scope != 'platform' || platformOwner());
+      allow update, delete: if signedIn() && (resource.data.scope != 'platform' || platformOwner())
+        && (request.resource == null || request.resource.data.scope == resource.data.scope);
+    }
     match /platform/{docId} {
       allow read: if signedIn();
       allow write: if signedIn() && (docId != 'subscriptions' || platformOwner());
@@ -119,7 +126,7 @@ service cloud.firestore {
       allow read, write: if signedIn()
         && !(collection in ['users', 'developers', 'portfolio_projects', 'portfolio', 'portfolio_admins',
                            'userAuth', 'authState', 'devices', 'deviceCodes',
-                           'apartments', 'buildings', 'plans', 'subPayments', 'subRequests', 'platform']);
+                           'apartments', 'buildings', 'plans', 'subPayments', 'subRequests', 'platform', 'greetings']);
     }
   }
 }

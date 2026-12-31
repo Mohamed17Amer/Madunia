@@ -80,6 +80,9 @@ class MorePage extends StatelessWidget {
                   if (Perms.canManageApartment(me, apt))
                     _Item(Icons.workspace_premium_rounded, context.t('sub_title'),
                         () => context.open('/subscription/apartment/${apt.id}')),
+                  if (Perms.canManageApartment(me, apt))
+                    _Item(Icons.celebration_rounded, context.t('greet_title'),
+                        () => context.open('/greetings/${apt.id}')),
                   _Item(Icons.receipt_long_rounded, context.t('my_bill'),
                       () => context.open('/apt/${apt.id}/resident/${me.id}')),
                   if (apt.buildingId != null && apt.buildingId!.isNotEmpty)

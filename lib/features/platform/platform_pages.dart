@@ -181,6 +181,13 @@ class _PlatformHomePageState extends State<PlatformHomePage> {
                       ),
                       const Divider(height: 1),
                       ListTile(
+                        leading: const Icon(Icons.celebration_rounded),
+                        title: Text(context.t('greet_title_platform')),
+                        subtitle: Text(context.t('greet_hint_short')),
+                        onTap: () => context.open('/greetings'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         leading: const Icon(Icons.manage_search_rounded),
                         title: Text(context.t('all_users')),
                         onTap: () => context.open('/platform/users'),

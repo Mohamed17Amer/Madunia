@@ -2,7 +2,7 @@ name: madunia
 description: "Madunia - apartment accounts, bills, rent and maintenance (Flutter + Firebase)."
 publish_to: 'none'
 
-version: 7.3.0+73
+version: 7.4.0+74
 
 environment:
   sdk: ^3.12.0   # Flutter 3.44+ (cloud_firestore 7 / go_router 18 need Dart 3.12)
