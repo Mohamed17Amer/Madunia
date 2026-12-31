@@ -8,6 +8,7 @@ import '../../core/services/biometric_service.dart';
 import '../../core/session/session_cubit.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../auth/device_code_dialog.dart';
 import '../auth/face_login.dart';
 import '../auth/pin_widgets.dart';
 
@@ -65,7 +66,7 @@ class _SecurityPageState extends State<SecurityPage> {
     final failMsg = context.t('face_failed');
     setState(() => _busy = true);
     try {
-      await _auth.signInWithPin(me, pin); // checks the PIN is right
+      await _auth.checkPin(me, pin);
       final ok = await _bio.enable(me.id, pin, reason);
       if (!mounted) return;
       setState(() => _bioOn = ok);
@@ -93,7 +94,7 @@ class _SecurityPageState extends State<SecurityPage> {
       pin = await askPin(context, title: context.t('pin_current'));
       if (pin == null || !mounted) return;
       try {
-        await _auth.signInWithPin(me, pin);
+        await _auth.checkPin(me, pin);
       } on PinError catch (e) {
         if (mounted) showSnack(context, e.code.isEmpty ? context.t(e.key) : '${context.t(e.key)} [${e.code}]', error: true);
         return;
@@ -120,6 +121,18 @@ class _SecurityPageState extends State<SecurityPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _resetOtherDevices() async {
+    final me = context.read<SessionCubit>().state.user!;
+    final ok = await confirm(
+      context,
+      title: context.t('devices_reset_others_q'),
+      message: context.t('devices_reset_others_msg'),
+      okText: context.t('devices_reset_others'),
+    );
+    if (!ok || !mounted) return;
+    await _run(() => _auth.resetDevices(me), 'devices_reset_done');
   }
 
   Future<void> _set() async {
@@ -248,6 +261,26 @@ class _SecurityPageState extends State<SecurityPage> {
                           ),
                         ),
                       ],
+                      const Gap(20),
+                      SectionTitle(context.t('devices_title')),
+                      Text(context.t(me.hasPin ? 'devices_hint_pin' : 'devices_hint')),
+                      const Gap(8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.phonelink_lock_rounded),
+                            label: Text(context.t('device_code_new')),
+                            onPressed: _busy ? null : () => showDeviceCode(context, me),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.phonelink_erase_rounded),
+                            label: Text(context.t('devices_reset_others')),
+                            onPressed: _busy ? null : _resetOtherDevices,
+                          ),
+                        ],
+                      ),
                       const Gap(20),
                       SectionTitle(context.t('pin_how')),
                       Text(context.t('pin_how_body')),

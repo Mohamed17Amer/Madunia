@@ -109,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
     final r = await attemptWithPin(
       context,
       accountName: name,
-      attempt: (pin) => cubit.login(name, pin: pin),
+      attempt: (pin, code) => cubit.login(name, pin: pin, code: code),
     );
     if (!mounted) return;
     setState(() {

@@ -8,6 +8,7 @@ Everything runs on GitHub Actions; nothing here needs Flutter, Firebase CLI or k
 | `bash tool/ops/menu.sh` | Numbered menu for everything below |
 | `bash tool/ops/actions_status.sh` | Last runs of the app and the admin repos |
 | `bash tool/ops/deploy_web.sh [app\|admin\|all]` | Publishes the web app(s) from the working branch, waits, checks the site serves the new commit |
+| `bash tool/ops/deploy_functions.sh` | Deploys the sign-in Cloud Functions (also automatic when `functions/` changes) |
 | `bash tool/ops/deploy_rules.sh` | Publishes `firestore.rules` (also automatic when the file changes) |
 | `bash tool/ops/build_apks.sh [app\|admin\|all]` | Builds on GitHub, downloads to `~/Downloads/madunia-apks/<app\|admin>-<run>/` |
 | `bash tool/ops/latest_apks.sh [app\|admin\|all]` | Downloads the last successful build, no new build |

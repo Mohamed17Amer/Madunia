@@ -52,6 +52,10 @@ class LoginResult {
 
   /// The account has a PIN: ask for it and call again with `pin:`.
   bool get needsPin => errorKey == 'need_pin' || errorKey == 'err_pin_wrong';
+
+  /// New device for an account without PIN: ask for the manager's code, call again with `code:`.
+  bool get needsCode =>
+      errorKey == 'need_device_code' || errorKey == 'err_device_code_wrong' || errorKey == 'err_device_code_expired';
 }
 
 /// Who is using the app right now, kept live from Firestore.
@@ -85,6 +89,21 @@ class SessionCubit extends Cubit<SessionState> {
       await _auth.ready();
       await _auth.ensureSession();
       final u = await _users.byId(current);
+      if (u != null && !u.hasPin && u.active && !_auth.isSignedInAs(u)) {
+        // v7: move the saved account to a server session (binds this device).
+        try {
+          await _auth.serverLogin(userId: u.id);
+        } on ServerError catch (e) {
+          log('restore sign-in refused: ${e.key}');
+          await Prefs.setCurrentUserId(null);
+          emit(SessionState(status: SessionStatus.loggedOut, accounts: accounts));
+          return;
+        } on ServerMissing {
+          // functions not deployed yet: keep the old anonymous session
+        } on PinError catch (e) {
+          log('restore sign-in offline: ${e.code}'); // offline: carry on from the cache
+        }
+      }
       if (u != null && u.hasPin && !_auth.isSignedInAs(u)) {
         // PIN session ended (signed out elsewhere / PIN reset): ask again.
         await Prefs.setCurrentUserId(null);
@@ -115,7 +134,15 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
-  Future<LoginResult> login(String username, {String? pin}) async {
+  Future<LoginResult> login(String username, {String? pin, String? code}) async {
+    try {
+      return await _serverEnter(() => _auth.serverLogin(username: username, pin: pin, code: code));
+    } on ServerMissing {
+      // functions not deployed yet: old flow
+    } catch (e) {
+      log('login failed: $e');
+      return const LoginResult.fail('err_network');
+    }
     try {
       await _auth.ensureSession();
       final u = await _users.findByUsername(username);
@@ -127,7 +154,17 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
-  Future<LoginResult> switchTo(SavedAccount a, {String? pin}) async {
+  Future<LoginResult> switchTo(SavedAccount a, {String? pin, String? code}) async {
+    try {
+      final r = await _serverEnter(() => _auth.serverLogin(userId: a.userId, pin: pin, code: code));
+      if (r.errorKey == 'err_user_not_found' || r.errorKey == 'err_user_disabled') await removeAccount(a.userId);
+      return r;
+    } on ServerMissing {
+      // functions not deployed yet: old flow
+    } catch (e) {
+      log('switch failed: $e');
+      return const LoginResult.fail('err_network');
+    }
     try {
       await _auth.ensureSession();
       final u = await _users.byId(a.userId);
@@ -139,6 +176,25 @@ class SessionCubit extends Cubit<SessionState> {
     } catch (e) {
       log('switch failed: $e');
       return const LoginResult.fail('err_network');
+    }
+  }
+
+  /// v7: the server checks PIN / device and signs this app in as the user.
+  /// Rethrows [ServerMissing] so the caller can fall back to the old flow.
+  Future<LoginResult> _serverEnter(Future<String> Function() signIn) async {
+    try {
+      final id = await signIn();
+      final u = await _users.byId(id);
+      if (u == null) return const LoginResult.fail('err_user_not_found');
+      if (!u.active) return const LoginResult.fail('err_user_disabled');
+      await _activate(u);
+      return const LoginResult.ok();
+    } on ServerError catch (e) {
+      return LoginResult.fail(e.key, userId: e.userId);
+    } on ServerMissing {
+      rethrow;
+    } on PinError catch (e) {
+      return LoginResult.fail(e.key);
     }
   }
 

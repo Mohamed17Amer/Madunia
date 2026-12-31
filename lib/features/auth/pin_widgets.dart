@@ -113,21 +113,34 @@ class _PinDialogState extends State<_PinDialog> {
 Future<LoginResult> attemptWithPin(
   BuildContext context, {
   required String accountName,
-  required Future<LoginResult> Function(String? pin) attempt,
+  required Future<LoginResult> Function(String? pin, String? code) attempt,
 }) async {
   const bio = BiometricService();
-  var r = await attempt(null);
+  var r = await attempt(null, null);
+  String? lastPin;
   var triedFace = false;
   var triedCam = false;
-  while (r.needsPin) {
+  while (r.needsPin || r.needsCode) {
     if (!context.mounted) return r;
+    if (r.needsCode) {
+      // New device for an account without PIN: the manager's 6-digit code.
+      final code = await askPin(
+        context,
+        title: context.tf('device_code_for', {'name': accountName}),
+        error: context.t(r.errorKey == 'need_device_code' ? 'device_code_hint' : r.errorKey!),
+      );
+      if (code == null) return const LoginResult.fail('pin_cancelled');
+      r = await attempt(lastPin, code);
+      continue;
+    }
     final uid = r.userId;
     if (!triedFace && uid != null && await bio.isEnabledFor(uid)) {
       triedFace = true;
       if (!context.mounted) return r;
       final saved = await bio.unlockPin(uid, context.tf('face_reason', {'name': accountName}));
       if (saved != null) {
-        r = await attempt(saved);
+        lastPin = saved;
+        r = await attempt(saved, null);
         // The PIN was changed or reset elsewhere: forget the saved one.
         if (r.errorKey == 'err_pin_wrong') {
           await bio.disable(uid);
@@ -141,7 +154,8 @@ Future<LoginResult> attemptWithPin(
       triedCam = true;
       final saved = await const FaceService().savedPin(uid);
       if (saved != null && context.mounted && await verifyFace(context, uid)) {
-        r = await attempt(saved);
+        lastPin = saved;
+        r = await attempt(saved, null);
         continue;
       }
     }
@@ -152,7 +166,8 @@ Future<LoginResult> attemptWithPin(
       error: r.errorKey == 'err_pin_wrong' ? context.t('err_pin_wrong') : null,
     );
     if (pin == null) return const LoginResult.fail('pin_cancelled');
-    r = await attempt(pin);
+    lastPin = pin;
+    r = await attempt(pin, null);
   }
   return r;
 }

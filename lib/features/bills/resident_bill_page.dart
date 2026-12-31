@@ -14,6 +14,7 @@ import '../../core/utils/launch.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
+import '../auth/device_code_dialog.dart';
 import '../common/apt_loader.dart';
 import '../common/user_admin.dart';
 import '../payments/receipts_pages.dart';
@@ -220,6 +221,16 @@ class _BillViewState extends State<_BillView> {
                               icon: const Icon(Icons.lock_reset_rounded),
                               label: Text(context.t('pin_reset')),
                               onPressed: _resetPin,
+                            ),
+                          ),
+                        if (d.canManage && r.id != d.me.id && !r.hasPin &&
+                            (d.me.isPlatformOwner || r.role.rank < d.me.role.rank))
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.phonelink_lock_rounded),
+                              label: Text(context.t('device_code_new')),
+                              onPressed: () => showDeviceCode(context, r),
                             ),
                           ),
                         if (canDeleteUser(d.me, r, apt: d.apt))
