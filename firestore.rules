@@ -63,7 +63,8 @@ service cloud.firestore {
       );
 
       // Bills of an apartment whose subscription ran out: no adding / editing.
-      match /{sub=**} {
+      // ({coll}/{rest=**}, not {sub=**}: that one also matches users/{userId} itself.)
+      match /{coll}/{rest=**} {
         allow read, delete: if signedIn();
         allow write: if signedIn() && aptOpenFor(request.resource.data);
       }
@@ -121,7 +122,8 @@ service cloud.firestore {
       return aptData(aptId).get('ledgerYears', {}).get(string(y), {}).get('closed', false) == true;
     }
     function yearOpen(aptId, d) {
-      let ts = d.get('date', null) is timestamp ? d.date : request.time;
+      let raw = d.get('date', request.time);
+      let ts = raw is timestamp ? raw : request.time;
       return !(yearClosed(aptId, ts.year()) && yearClosed(aptId, (ts + duration.value(4, 'h')).year()));
     }
 
