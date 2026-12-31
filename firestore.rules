@@ -47,15 +47,26 @@ service cloud.firestore {
     // another person's profile at their own auth account; clearing it (PIN
     // reset) is allowed.
     match /users/{userId} {
-      allow read, create, delete: if signedIn();
+      allow read, delete: if signedIn();
+      // Nobody makes himself (or anyone) platform owner from the app.
+      allow create: if signedIn()
+        && (request.resource.data.get('role', 'resident') != 'platformOwner' || platformOwner());
       allow update: if signedIn() && (
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authUid'])
         || request.resource.data.authUid == null
         || request.resource.data.authUid == request.auth.uid
+      ) && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+        || platformOwner()
+        || (resource.data.get('role', 'resident') != 'platformOwner'
+            && request.resource.data.role != 'platformOwner')
       );
 
-      match /{sub=**} {
-        allow read, write: if signedIn();
+      // Bills of an apartment whose subscription ran out: no adding / editing.
+      // ({coll}/{rest=**}, not {sub=**}: that one also matches users/{userId} itself.)
+      match /{coll}/{rest=**} {
+        allow read, delete: if signedIn();
+        allow write: if signedIn() && aptOpenFor(request.resource.data);
       }
     }
 
@@ -80,12 +91,56 @@ service cloud.firestore {
       return !('sub' in request.resource.data);
     }
 
+    // ---- Stage 2 (v7.5): enforced on the server too, not only in the app ----
+    // Same as Subscription.status() == expired in the app:
+    // past (paid end OR trial end) + grace days.
+    function subExpired(s) {
+      let grace = duration.value(int(s.get('graceDays', 7)), 'd');
+      let paid = s.get('endsAt', null);
+      let trial = s.get('trialEndsAt', null);
+      return s.get('required', false) == true
+        && !(paid is timestamp && request.time < paid + grace)
+        && !(trial is timestamp && request.time < trial + grace);
+    }
+    function aptData(aptId) {
+      return get(/databases/$(database)/documents/apartments/$(aptId)).data;
+    }
+    function aptWritable(aptId) {
+      return platformOwner() || !subExpired(aptData(aptId).get('sub', {}));
+    }
+    // A bill line carries apartmentId; lines without it are not checked.
+    function aptOpenFor(d) {
+      let aptId = d.get('apartmentId', null);
+      return !(aptId is string) || aptId == ''
+        || !exists(/databases/$(database)/documents/apartments/$(aptId))
+        || aptWritable(aptId);
+    }
+    // Income / expenses: no changes inside a closed year.
+    // Dates are saved as local (Cairo) midnight, which is the evening before in
+    // UTC, so a year only counts as closed if both readings fall in a closed year.
+    function yearClosed(aptId, y) {
+      return aptData(aptId).get('ledgerYears', {}).get(string(y), {}).get('closed', false) == true;
+    }
+    function yearOpen(aptId, d) {
+      let raw = d.get('date', request.time);
+      let ts = raw is timestamp ? raw : request.time;
+      return !(yearClosed(aptId, ts.year()) && yearClosed(aptId, (ts + duration.value(4, 'h')).year()));
+    }
+
     match /apartments/{aptId} {
       allow read, delete: if signedIn();
       allow create: if signedIn() && (noSubOnCreate() || platformOwner());
       allow update: if signedIn() && (subUntouched() || platformOwner());
-      match /{rest=**} {
-        allow read, write: if signedIn();
+      match /ledger/{entryId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && aptWritable(aptId) && yearOpen(aptId, request.resource.data);
+        allow update: if signedIn() && aptWritable(aptId)
+          && yearOpen(aptId, resource.data) && yearOpen(aptId, request.resource.data);
+        allow delete: if signedIn() && aptWritable(aptId) && yearOpen(aptId, resource.data);
+      }
+      match /{coll}/{rest=**} {
+        allow read: if signedIn();
+        allow write: if signedIn() && coll != 'ledger' && aptWritable(aptId);
       }
     }
     match /buildings/{buildingId} {
