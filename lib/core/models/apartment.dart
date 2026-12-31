@@ -116,6 +116,8 @@ class Apartment {
   final String storiesMode;
   /// Apartment group chat on/off.
   final bool chatEnabled;
+  /// Income / expenses book per year: closed?, shown to residents?, details?, totals?
+  final Map<int, LedgerYear> ledgerYears;
 
   const Apartment({
     required this.id,
@@ -134,7 +136,11 @@ class Apartment {
     this.isDemo = false,
     this.storiesMode = 'open',
     this.chatEnabled = true,
+    this.ledgerYears = const {},
   });
+
+  /// Settings of one year; a year never set follows "share the book with residents".
+  LedgerYear ledgerYear(int year) => ledgerYears[year] ?? LedgerYear(visible: shareLedgerWithResidents);
 
   factory Apartment.fromMap(Map<String, dynamic> m, String id) => Apartment(
     id: id,
@@ -153,6 +159,11 @@ class Apartment {
     isDemo: F.boolean(m['isDemo']),
     storiesMode: F.str(m['storiesMode'], 'open'),
     chatEnabled: F.boolean(m['chatEnabled'], true),
+    ledgerYears: {
+      for (final e in F.map(m['ledgerYears']).entries)
+        if (int.tryParse(e.key) != null)
+          int.parse(e.key): LedgerYear.fromMap(F.map(e.value), defaultVisible: F.boolean(m['shareLedgerWithResidents'], true)),
+    },
   );
 
   /// Placeholder used when a v1 user has no apartment document yet.
@@ -204,4 +215,46 @@ class Building {
   );
 
   bool get isCompound => kind == 'compound';
+}
+
+/// One year of the apartment's income / expenses book.
+class LedgerYear {
+  /// Closed: no adding, editing or deleting entries dated in this year.
+  final bool closed;
+  /// Residents can open this year.
+  final bool visible;
+  /// Residents see every entry (otherwise totals only, if [showTotals]).
+  final bool showDetails;
+  /// Residents see the income / expense / net totals.
+  final bool showTotals;
+  final DateTime? closedAt;
+  final String closedByName;
+  /// Totals frozen when the year was closed.
+  final double closedIncome;
+  final double closedExpense;
+
+  const LedgerYear({
+    this.closed = false,
+    this.visible = true,
+    this.showDetails = true,
+    this.showTotals = true,
+    this.closedAt,
+    this.closedByName = '',
+    this.closedIncome = 0,
+    this.closedExpense = 0,
+  });
+
+  /// What a resident (no ledger power) gets to see of this year.
+  bool get residentSees => visible && (showDetails || showTotals);
+
+  factory LedgerYear.fromMap(Map<String, dynamic> m, {bool defaultVisible = true}) => LedgerYear(
+    closed: F.boolean(m['closed']),
+    visible: F.boolean(m['visible'], defaultVisible),
+    showDetails: F.boolean(m['showDetails'], true),
+    showTotals: F.boolean(m['showTotals'], true),
+    closedAt: F.date(m['closedAt']),
+    closedByName: F.str(m['closedByName']),
+    closedIncome: F.dbl(m['closedIncome']),
+    closedExpense: F.dbl(m['closedExpense']),
+  );
 }

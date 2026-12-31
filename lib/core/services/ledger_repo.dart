@@ -72,6 +72,40 @@ class LedgerRepo {
     await _activity.log(apartmentId, actor, 'ledger_edited', '${data['title']}');
   }
 
+  /// Saves who-sees-what for one year (merged into apartments/{id}.ledgerYears).
+  Future<void> setYear(String apartmentId, AppUser actor, int year, Map<String, dynamic> data) async {
+    await Refs.apartment(apartmentId).set({
+      'ledgerYears': {'$year': data},
+    }, SetOptions(merge: true));
+    await _activity.log(apartmentId, actor, 'ledger_year_settings', '$year');
+  }
+
+  /// Closes a year: totals are frozen and entries of that year can no longer change.
+  Future<void> closeYear(String apartmentId, AppUser actor, int year, LedgerTotals totals) async {
+    await Refs.apartment(apartmentId).set({
+      'ledgerYears': {
+        '$year': {
+          'closed': true,
+          'closedAt': FieldValue.serverTimestamp(),
+          'closedById': actor.id,
+          'closedByName': actor.displayName,
+          'closedIncome': totals.income,
+          'closedExpense': totals.expense,
+        },
+      },
+    }, SetOptions(merge: true));
+    await _activity.log(apartmentId, actor, 'ledger_year_closed', '$year');
+  }
+
+  Future<void> reopenYear(String apartmentId, AppUser actor, int year) async {
+    await Refs.apartment(apartmentId).set({
+      'ledgerYears': {
+        '$year': {'closed': false, 'reopenedAt': FieldValue.serverTimestamp(), 'reopenedByName': actor.displayName},
+      },
+    }, SetOptions(merge: true));
+    await _activity.log(apartmentId, actor, 'ledger_year_reopened', '$year');
+  }
+
   Future<void> delete(String apartmentId, AppUser actor, LedgerEntry e) async {
     await Refs.ledgerCol(apartmentId).doc(e.id).delete();
     await _activity.log(apartmentId, actor, 'ledger_deleted', '${e.title} ${e.amount}');
