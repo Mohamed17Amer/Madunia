@@ -23,7 +23,8 @@ class Perms {
 
   static bool canSeeLedger(AppUser u, Apartment apt) =>
       can(u, apt, AppPerm.ledger) ||
-      (u.apartmentId == apt.id && apt.shareLedgerWithResidents);
+      (u.apartmentId == apt.id &&
+          (apt.shareLedgerWithResidents || apt.ledgerYears.values.any((y) => y.residentSees)));
 
   /// Manager powers, or one power given to this person in this apartment.
   static bool can(AppUser u, Apartment apt, String perm) =>
