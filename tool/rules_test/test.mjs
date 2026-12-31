@@ -48,7 +48,7 @@ await t('delete closed 2026 entry', deleteDoc(doc(anon, 'apartments/open/ledger/
 await t('move entry into 2026', updateDoc(doc(anon, 'apartments/open/ledger/carry'), { date: ts(Date.UTC(2026, 3, 1)) }), false);
 await t('edit 1/1/2027 Cairo carry entry', updateDoc(doc(anon, 'apartments/open/ledger/carry'), { amount: 3 }), true);
 await t('add 2027 entry', setDoc(doc(anon, 'apartments/open/ledger/n2'), { date: ts(Date.UTC(2027, 0, 5)), amount: 1 }), true);
-await t('add entry without date (now)', setDoc(doc(anon, 'apartments/open/ledger/n3'), { amount: 1 }), true);
+await t('add entry without date (now) in open year', setDoc(doc(anon, 'apartments/paid/ledger/n3'), { amount: 1 }), true);
 await t('ledger in dead apt', setDoc(doc(anon, 'apartments/dead/ledger/n'), { date: ts(now), amount: 1 }), false);
 await t('apartment doc sub untouched still updatable', updateDoc(doc(anon, 'apartments/open'), { name: 'z' }), true);
 
