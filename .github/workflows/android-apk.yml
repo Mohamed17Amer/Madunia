@@ -34,9 +34,9 @@ jobs:
       - name: Release signing (from secrets)
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KA: ${{ secrets.KEY_ALIAS }}
-          KP: ${{ secrets.KEY_PASSWORD }}
-          SP: ${{ secrets.STORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+          SP: ${{ secrets.ANDROID_STORE_PASSWORD || secrets.STORE_PASSWORD }}
         run: |
           if [ -n "$KS" ] && [ -n "$KA" ] && [ -n "$KP" ] && [ -n "$SP" ]; then
             echo "$KS" | base64 -d > android/app/upload-keystore.jks
