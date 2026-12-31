@@ -89,6 +89,11 @@ class Prefs {
   static Future<void> setSeenNotificationsAt(String uid, int ms) =>
       _p.setInt('$_kSeenNotif.$uid', ms);
 
+  /// Seasonal greetings already shown on this device (per user).
+  static Future<bool> greetingSeen(String uid, String id) async =>
+      (await _p.getBool('greet_${uid}_$id')) ?? false;
+  static Future<void> setGreetingSeen(String uid, String id) => _p.setBool('greet_${uid}_$id', true);
+
   static Future<bool> onboarded() async => (await _p.getBool(_kOnboarded)) ?? false;
   static Future<void> setOnboarded() => _p.setBool(_kOnboarded, true);
 }

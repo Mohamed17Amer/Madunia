@@ -14,6 +14,7 @@ import '../../features/chat/chat_pages.dart';
 import '../../features/deposits/deposits_page.dart';
 import '../../features/developers/developers_pages.dart';
 import '../../features/developers/projects_pages.dart';
+import '../../features/greetings/greetings_pages.dart';
 import '../../features/guide/guide_page.dart';
 import '../../features/importer/import_page.dart';
 import '../../features/inquiries/inquiry_pages.dart';
@@ -125,6 +126,8 @@ GoRouter buildRouter(SessionCubit session) {
       ),
       GoRoute(path: '/my-rent', builder: (_, _) => const MyRentPage()),
       GoRoute(path: '/platform/subs', builder: (_, _) => const PlatformSubsPage()),
+      GoRoute(path: '/greetings', builder: (_, _) => const GreetingsPage()),
+      GoRoute(path: '/greetings/:aptId', builder: (_, s) => GreetingsPage(aptId: s.pathParameters['aptId'])),
       GoRoute(
         path: '/subscription/:type/:id',
         builder: (_, s) => MySubscriptionPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!),

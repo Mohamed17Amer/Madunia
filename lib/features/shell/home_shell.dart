@@ -15,6 +15,7 @@ import '../../core/widgets/net_status.dart';
 import '../../core/widgets/ui.dart';
 import '../bills/resident_bill_page.dart';
 import '../chat/chat_pages.dart';
+import '../greetings/greetings_pages.dart';
 import '../maintenance/maintenance_pages.dart';
 import '../manager/dashboard_page.dart';
 import '../manager/residents_page.dart';
@@ -76,6 +77,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       final me = context.read<SessionCubit>().state.user;
       if (me != null) await BackgroundServices.instance.start(context, me);
+      if (mounted) await GreetingGate.check(context);
     });
   }
 

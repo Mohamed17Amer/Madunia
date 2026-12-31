@@ -77,6 +77,8 @@ class Refs {
       db.collection(developers);
   static CollectionReference<Map<String, dynamic>> notificationsCol() =>
       db.collection(notifications);
+  static CollectionReference<Map<String, dynamic>> greetingsCol() =>
+      db.collection('greetings');
   static CollectionReference<Map<String, dynamic>> attachmentsCol() =>
       db.collection(attachments);
   static DocumentReference<Map<String, dynamic>> platformConfig() =>
