@@ -1,4 +1,5 @@
 import '../firebase/refs.dart';
+import 'subscription.dart';
 
 /// One extra way to pay that the manager adds (Fawry, bank app, Telda,
 /// another wallet ...). [kind]: link | ussd | phone | copy.
@@ -118,6 +119,8 @@ class Apartment {
   final bool chatEnabled;
   /// Income / expenses book per year: closed?, shown to residents?, details?, totals?
   final Map<int, LedgerYear> ledgerYears;
+  /// Set by the platform owner; most apartments are exempt (not required).
+  final Subscription sub;
 
   const Apartment({
     required this.id,
@@ -137,6 +140,7 @@ class Apartment {
     this.storiesMode = 'open',
     this.chatEnabled = true,
     this.ledgerYears = const {},
+    this.sub = Subscription.none,
   });
 
   /// Settings of one year; a year never set follows "share the book with residents".
@@ -159,6 +163,7 @@ class Apartment {
     isDemo: F.boolean(m['isDemo']),
     storiesMode: F.str(m['storiesMode'], 'open'),
     chatEnabled: F.boolean(m['chatEnabled'], true),
+    sub: Subscription.fromMap(F.map(m['sub'])),
     ledgerYears: {
       for (final e in F.map(m['ledgerYears']).entries)
         if (int.tryParse(e.key) != null)
@@ -193,6 +198,7 @@ class Building {
   final String ownerId;
   final String notes;
   final DateTime? createdAt;
+  final Subscription sub;
 
   const Building({
     required this.id,
@@ -202,6 +208,7 @@ class Building {
     this.ownerId = '',
     this.notes = '',
     this.createdAt,
+    this.sub = Subscription.none,
   });
 
   factory Building.fromMap(Map<String, dynamic> m, String id) => Building(
@@ -212,6 +219,7 @@ class Building {
     ownerId: F.str(m['ownerId']),
     notes: F.str(m['notes']),
     createdAt: F.date(m['createdAt']),
+    sub: Subscription.fromMap(F.map(m['sub'])),
   );
 
   bool get isCompound => kind == 'compound';

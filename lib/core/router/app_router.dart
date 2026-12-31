@@ -37,6 +37,7 @@ import '../../features/search/search_page.dart';
 import '../../features/settings/more_page.dart';
 import '../../features/settings/security_page.dart';
 import '../../features/shell/home_shell.dart';
+import '../../features/subscription/subscription_pages.dart';
 import '../../features/tools/alarms_page.dart';
 import '../../features/tools/reminders_page.dart';
 import '../../features/tools/todo_page.dart';
@@ -123,6 +124,11 @@ GoRouter buildRouter(SessionCubit session) {
         builder: (_, s) => AptBuildingFeesPage(buildingId: s.pathParameters['bid']!, aptId: s.pathParameters['aptId']!),
       ),
       GoRoute(path: '/my-rent', builder: (_, _) => const MyRentPage()),
+      GoRoute(path: '/platform/subs', builder: (_, _) => const PlatformSubsPage()),
+      GoRoute(
+        path: '/subscription/:type/:id',
+        builder: (_, s) => MySubscriptionPage(type: s.pathParameters['type']!, id: s.pathParameters['id']!),
+      ),
       GoRoute(path: '/platform/users', builder: (_, _) => const AllUsersPage()),
       GoRoute(
         path: '/account/new',

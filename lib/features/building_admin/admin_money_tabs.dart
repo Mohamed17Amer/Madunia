@@ -51,7 +51,7 @@ class UnitsTab extends StatelessWidget {
                     if (lease != null) '${context.t('ba_tenant')}: ${lease.tenantName}',
                   ].join(' • ')),
                   trailing: Pill(context.t('ba_occ_$occ'), color: color),
-                  onTap: () => showAppSheet<void>(context, _UnitEditor(d: d, unit: u, aptName: a.name), scroll: true),
+                  onTap: () => adminSheet(context, d, _UnitEditor(d: d, unit: u, aptName: a.name), scroll: true),
                 ),
               );
             }),
@@ -211,7 +211,7 @@ class _RentsTabState extends State<RentsTab> {
                       if (!r.isPaid && r.paid > 0) Text('${context.t('ba_left')} ${Money.format(r.left)}', style: const TextStyle(fontSize: 11)),
                     ],
                   ),
-                  onTap: () => showAppSheet<void>(context, _RentSheet(d: d, bill: r), scroll: true),
+                  onTap: () => adminSheet(context, d, _RentSheet(d: d, bill: r), scroll: true),
                 ),
               ),
           ],
@@ -222,7 +222,7 @@ class _RentsTabState extends State<RentsTab> {
 }
 
 Future<void> showLeaseEditor(BuildContext context, AdminData d, {Lease? edit}) =>
-    showAppSheet<void>(context, _LeaseEditor(d: d, edit: edit), scroll: true);
+    adminSheet(context, d, _LeaseEditor(d: d, edit: edit));
 
 class _LeaseEditor extends StatefulWidget {
   final AdminData d;
@@ -508,7 +508,7 @@ class _CostsTabState extends State<CostsTab> {
         heroTag: 'add_cost',
         icon: const Icon(Icons.add_rounded),
         label: Text(context.t('ba_add_cost')),
-        onPressed: () => showAppSheet<void>(context, _CostEditor(d: d, month: _month), scroll: true),
+        onPressed: () => adminSheet(context, d, _CostEditor(d: d, month: _month), scroll: true),
       ),
       body: Constrained(
         child: ListView(
@@ -524,7 +524,7 @@ class _CostsTabState extends State<CostsTab> {
                   title: Text(c.title),
                   subtitle: Text('${context.t('ba_cat_${c.category}')} • ${Dates.day(c.date)}${c.note.isEmpty ? '' : ' • ${c.note}'}'),
                   trailing: MoneyText(c.amount),
-                  onTap: () => showAppSheet<void>(context, _CostEditor(d: d, month: _month, edit: c), scroll: true),
+                  onTap: () => adminSheet(context, d, _CostEditor(d: d, month: _month, edit: c), scroll: true),
                 ),
               ),
             const Gap(16),
@@ -535,7 +535,7 @@ class _CostsTabState extends State<CostsTab> {
                 label: Text(context.t(fees == null ? 'ba_split_fees' : 'ba_resplit')),
                 onPressed: d.apartments!.isEmpty
                     ? null
-                    : () => showAppSheet<void>(context, _SplitSheet(d: d, month: key, suggested: total, old: fees), scroll: true),
+                    : () => adminSheet(context, d, _SplitSheet(d: d, month: key, suggested: total, old: fees), scroll: true),
               ),
             ),
             if (fees == null)

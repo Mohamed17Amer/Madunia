@@ -11,6 +11,7 @@ import '../../core/services/building_admin_repo.dart';
 import '../../core/services/places_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/ui.dart';
 
 /// Everything the owner-mode screens need, kept live from Firestore
 /// (cache first, so it opens instantly offline).
@@ -31,6 +32,8 @@ class AdminData extends ChangeNotifier {
   }
 
   late final List<StreamSubscription<dynamic>> _subs;
+  /// The building's subscription ended (after grace): look, do not change.
+  bool readOnly = false;
   List<Apartment>? apartments;
   Map<String, UnitInfo> units = {};
   List<Lease>? leases;
@@ -87,6 +90,15 @@ Future<void> scheduleOwnerReminders(BuildContext context, AdminData d) async {
       await n.schedule(NotifyIds.leaseEnd + l.id.hashCode.abs() % 1000, at, leaseTitle, '${l.aptName} — ${l.tenantName} — ${Dates.day(l.end)}');
     }
   }
+}
+
+/// Opens an editing sheet unless the building is read-only (subscription).
+Future<void> adminSheet(BuildContext context, AdminData d, Widget child, {bool scroll = true}) {
+  if (d.readOnly) {
+    showSnack(context, context.t('sub_read_only'), error: true);
+    return Future.value();
+  }
+  return showAppSheet<void>(context, child, scroll: scroll);
 }
 
 // ---------- small form helpers ----------
