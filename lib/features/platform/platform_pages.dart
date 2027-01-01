@@ -387,7 +387,7 @@ class _AllUsersPageState extends State<AllUsersPage> {
                         child: Card(
                         margin: const EdgeInsets.only(bottom: 6),
                         child: ListTile(
-                          leading: Avatar(text: u.initials, color: u.avatarColor, size: 38),
+                          leading: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev, size: 38),
                           title: Row(
                             children: [
                               Flexible(child: Text(u.displayName, overflow: TextOverflow.ellipsis)),

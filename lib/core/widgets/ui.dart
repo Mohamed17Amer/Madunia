@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/l10n.dart';
+import '../services/user_photos.dart';
 import '../session/settings_cubit.dart';
 import '../theme/app_theme.dart';
 import '../utils/calc.dart';
@@ -295,10 +297,14 @@ class Avatar extends StatelessWidget {
   final String text;
   final int? color;
   final double size;
-  const Avatar({super.key, required this.text, this.color, this.size = 42});
+  /// With both set, shows the person's profile photo (falls back to the letter).
+  final String? userId;
+  final int? photoRev;
+  /// A photo already in memory (e.g. while editing).
+  final Uint8List? bytes;
+  const Avatar({super.key, required this.text, this.color, this.size = 42, this.userId, this.photoRev, this.bytes});
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _letter() {
     final c = color != null ? Color(color!) : ItemPalette.forKey(text);
     return Container(
       width: size,
@@ -313,6 +319,21 @@ class Avatar extends StatelessWidget {
           fontSize: size * 0.38,
         ),
       ),
+    );
+  }
+
+  Widget _img(Uint8List b) => ClipOval(
+        child: Image.memory(b, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true,
+            errorBuilder: (_, _, _) => _letter()),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (bytes != null) return _img(bytes!);
+    if (userId == null || photoRev == null) return _letter();
+    return FutureBuilder<Uint8List?>(
+      future: UserPhotos.get(userId!, photoRev!),
+      builder: (context, snap) => snap.data == null ? _letter() : _img(snap.data!),
     );
   }
 }

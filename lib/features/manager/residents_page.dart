@@ -135,7 +135,7 @@ class _ResidentCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Avatar(text: r.initials, color: r.avatarColor),
+              Avatar(text: r.initials, color: r.avatarColor, userId: r.id, photoRev: r.photoRev),
               const Gap(12),
               Expanded(
                 child: Column(

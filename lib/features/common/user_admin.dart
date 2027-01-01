@@ -50,7 +50,7 @@ Future<bool> showDeleteUserFlow(
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Avatar(text: target.initials, color: target.avatarColor),
+            leading: Avatar(text: target.initials, color: target.avatarColor, userId: target.id, photoRev: target.photoRev),
             title: Text(target.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('@${target.uniqueName} · ${Labels.role(context, target.role)}'),
           ),

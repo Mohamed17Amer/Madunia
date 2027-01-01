@@ -59,6 +59,8 @@ class AppUser {
   final String bio;
   final DateTime? moveInDate;
   final int? avatarColor;
+  /// Set when the person has a profile photo (userPhotos/{id}); changes with each new photo.
+  final int? photoRev;
   final bool active;
   final DateTime? createdAt;
 
@@ -118,6 +120,7 @@ class AppUser {
     this.bio = '',
     this.moveInDate,
     this.avatarColor,
+    this.photoRev,
     this.active = true,
     this.createdAt,
     this.hasPin = false,
@@ -159,6 +162,7 @@ class AppUser {
     bio: F.str(m['bio']),
     moveInDate: F.date(m['moveInDate']),
     avatarColor: m['avatarColor'] is int ? m['avatarColor'] as int : null,
+    photoRev: m['photoRev'] is int ? m['photoRev'] as int : null,
     active: F.boolean(m['active'], true),
     createdAt: F.date(m['createdAt']),
     hasPin: F.boolean(m['hasPin']),

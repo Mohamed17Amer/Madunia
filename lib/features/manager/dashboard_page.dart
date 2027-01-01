@@ -244,7 +244,7 @@ class _DashboardState extends State<_Dashboard> {
           padding: const EdgeInsets.only(bottom: 6),
           child: Card(
             child: ListTile(
-              leading: Avatar(text: r.initials, color: r.avatarColor, size: 38),
+              leading: Avatar(text: r.initials, color: r.avatarColor, userId: r.id, photoRev: r.photoRev, size: 38),
               title: Text(r.displayName),
               subtitle: r.roomLabel.isEmpty ? null : Text(r.roomLabel),
               trailing: MoneyText(r.netDue, colored: true),

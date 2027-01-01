@@ -379,7 +379,7 @@ class _EditorState extends State<_Editor> {
                             _targets.remove(r.id);
                           }
                         }),
-                        secondary: Avatar(text: r.initials, color: r.avatarColor, size: 36),
+                        secondary: Avatar(text: r.initials, color: r.avatarColor, userId: r.id, photoRev: r.photoRev, size: 36),
                         title: Text(r.displayName),
                         subtitle: _mode == _Mode.custom && _targets.contains(r.id)
                             ? Padding(

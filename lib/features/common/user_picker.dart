@@ -78,7 +78,7 @@ class _PickerState extends State<_Picker> {
                 itemBuilder: (context, i) {
                   final u = list[i];
                   return ListTile(
-                    leading: Avatar(text: u.initials, color: u.avatarColor, size: 38),
+                    leading: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev, size: 38),
                     title: Text(u.displayName),
                     subtitle: Text([
                       '@${u.uniqueName}',
