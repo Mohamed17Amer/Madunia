@@ -1572,4 +1572,6 @@ const Map<String, String> stringsAr = {
   'greet_m_mawlid': 'كل عام وانتوا بخير بمناسبة المولد النبوي الشريف ﷺ',
   'greet_t_hijri': 'سنة هجرية سعيدة',
   'greet_m_hijri': 'كل عام وانتوا بخير بمناسبة رأس السنة الهجرية 🌙',
+  'receipt_name_display': 'الاسم المعروض',
+  'receipt_name_username': 'اسم الدخول',
 };

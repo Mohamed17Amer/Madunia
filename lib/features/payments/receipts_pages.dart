@@ -8,6 +8,7 @@ import '../../core/models/bill_item.dart';
 import '../../core/models/receipt.dart';
 import '../../core/router/nav.dart';
 import '../../core/services/attachments_repo.dart';
+import '../../core/services/places_repo.dart';
 import '../../core/services/receipts_repo.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/launch.dart';
@@ -384,12 +385,12 @@ class _ReceiptsState extends State<_Receipts> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: ItemActions(
                           shotName: r.code,
-                          copyText: () => receiptText(context, r, d.apt.name),
+                          copyText: () => receiptText(context, r, d),
                           child: Card(
                             child: ListTile(
                               leading: CircleAvatar(child: Icon(Labels.methodIcon(r.method), size: 20)),
                               title: Text(
-                                '${r.code} · ${r.userName}',
+                                '${r.code} · ${receiptName(d, r.userId, r.userName)}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   decoration: r.voided ? TextDecoration.lineThrough : null,
@@ -420,16 +421,24 @@ class _ReceiptsState extends State<_Receipts> {
   }
 }
 
-String receiptText(BuildContext context, Receipt r, String aptName) => [
+/// Name of a person on a receipt: the display name, or the login username
+/// when the apartment (or the voucher toggle) says so.
+String receiptName(AptData d, String userId, String fallback, {bool? username}) {
+  final u = d.residentById(userId);
+  if (u == null) return fallback;
+  return (username ?? d.apt.receiptShowsUsername) && u.uniqueName.isNotEmpty ? u.uniqueName : u.displayName;
+}
+
+String receiptText(BuildContext context, Receipt r, AptData d, {bool? username}) => [
   '${context.t('receipt_voucher')} ${r.code}${r.voided ? ' (${context.t('receipt_voided')})' : ''}',
-  '$aptName · ${Dates.dayTime(r.createdAt)}',
-  '${context.t('receipt_from')}: ${r.userName}',
+  '${d.apt.name} · ${Dates.dayTime(r.createdAt)}',
+  '${context.t('receipt_from')}: ${receiptName(d, r.userId, r.userName, username: username)}',
   '${context.t('amount')}: ${Money.format(r.amount)} · ${Labels.method(context, r.method)}',
   if (r.reference.isNotEmpty) '${context.t('pay_ref')}: ${r.reference}',
   for (final l in r.lines) '• ${l.name}: ${Money.format(l.amount)}',
   if (r.creditAdded > 0.009) '• ${context.t('collect_credit')}: ${Money.format(r.creditAdded)}',
   if (r.note.isNotEmpty) r.note,
-  '${context.t('receipt_by')}: ${r.createdByName}',
+  '${context.t('receipt_by')}: ${receiptName(d, r.createdById, r.createdByName, username: username)}',
   '',
   '— ${Brand.footer}',
 ].join('\n');
@@ -461,10 +470,28 @@ class ReceiptPage extends StatelessWidget {
   );
 }
 
-class _Voucher extends StatelessWidget {
+class _Voucher extends StatefulWidget {
   final AptData data;
   final Receipt r;
   const _Voucher({required this.data, required this.r});
+
+  @override
+  State<_Voucher> createState() => _VoucherState();
+}
+
+class _VoucherState extends State<_Voucher> {
+  AptData get data => widget.data;
+  Receipt get r => widget.r;
+  late bool _username = widget.data.apt.receiptShowsUsername;
+
+  Future<void> _setNameMode(bool username) async {
+    setState(() => _username = username);
+    // The manager's choice becomes the apartment's default for all receipts.
+    if (!data.canManage) return;
+    try {
+      await const PlacesRepo().updateApartment(data.apt.id, data.me, {'receiptShowsUsername': username});
+    } catch (_) {}
+  }
 
   Future<void> _void(BuildContext context) async {
     final reason = await promptText(context, title: context.t('receipt_void_q'), label: context.t('receipt_void_reason'));
@@ -498,6 +525,15 @@ class _Voucher extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, icon: const Icon(Icons.badge_rounded), label: Text(context.t('receipt_name_display'))),
+                  ButtonSegment(value: true, icon: const Icon(Icons.alternate_email_rounded), label: Text(context.t('receipt_name_username'))),
+                ],
+                selected: {_username},
+                onSelectionChanged: (v) => _setNameMode(v.first),
+              ),
+              const Gap(8),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(18),
@@ -537,11 +573,11 @@ class _Voucher extends StatelessWidget {
                         ),
                       ),
                       const Gap(10),
-                      row(context.t('receipt_from'), r.userName),
+                      row(context.t('receipt_from'), receiptName(data, r.userId, r.userName, username: _username)),
                       row(context.t('pay_method'), Labels.method(context, r.method)),
                       if (r.reference.isNotEmpty) row(context.t('pay_ref'), r.reference),
                       row(context.t('date'), Dates.dayTime(r.createdAt)),
-                      row(context.t('receipt_by'), r.createdByName),
+                      row(context.t('receipt_by'), receiptName(data, r.createdById, r.createdByName, username: _username)),
                       if (r.note.isNotEmpty) row(context.t('note'), r.note),
                       const Divider(height: 20),
                       Text(context.t('receipt_lines'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -587,7 +623,7 @@ class _Voucher extends StatelessWidget {
                       icon: const Icon(Icons.copy_rounded),
                       label: Text(context.t('copy')),
                       onPressed: () async {
-                        await Launch.copy(receiptText(context, r, data.apt.name));
+                        await Launch.copy(receiptText(context, r, data, username: _username));
                         if (context.mounted) showSnack(context, context.t('copied'));
                       },
                     ),
@@ -598,7 +634,7 @@ class _Voucher extends StatelessWidget {
                       icon: const Icon(Icons.chat_rounded),
                       label: Text(context.t('send_whatsapp')),
                       onPressed: () {
-                        final text = receiptText(context, r, data.apt.name);
+                        final text = receiptText(context, r, data, username: _username);
                         final phone = resident == null
                             ? ''
                             : (resident.whatsapp.isNotEmpty ? resident.whatsapp : resident.phoneNumber);
