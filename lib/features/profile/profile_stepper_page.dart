@@ -74,15 +74,6 @@ class _ProfileStepperPageState extends State<ProfileStepperPage> {
     }
   }
 
-  Future<void> _pickProfilePhoto() async {
-    final bytes = await pickAndEditPhoto(context);
-    if (bytes == null || !mounted) return;
-    setState(() {
-      _newPhoto = bytes;
-      _removePhoto = false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final me = context.watch<SessionCubit>().state.user;
@@ -369,6 +360,15 @@ class _FormState extends State<_Form> {
         helperMaxLines: 2,
       ),
     );
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    final bytes = await pickAndEditPhoto(context);
+    if (bytes == null || !mounted) return;
+    setState(() {
+      _newPhoto = bytes;
+      _removePhoto = false;
+    });
   }
 
   @override
