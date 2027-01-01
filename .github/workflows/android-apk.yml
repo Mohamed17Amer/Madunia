@@ -1,5 +1,5 @@
 # Android builds: full + Lite (arm64, armv7, universal) and, when the release key is in the
-# secrets, a signed AAB for Google Play. Runs on every push to release/** and main, on tags
+# secrets, a signed AAB for Google Play. Runs on every push to release/madunia-v5 (the pinned branch), on tags
 # (v1.2.3 attaches the files to a GitHub Release) and by hand.
 # Secrets (optional): ANDROID_KEYSTORE_BASE64, KEY_ALIAS, KEY_PASSWORD, STORE_PASSWORD.
 # Without them the build is signed with the debug key and a warning is shown.
@@ -7,7 +7,7 @@ name: Android APK
 run-name: Android APK (${{ github.ref_name }})
 on:
   push:
-    branches: ['release/**', 'main']
+    branches: ['release/madunia-v5']
     tags: ['v*']
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:

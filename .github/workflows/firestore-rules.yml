@@ -1,4 +1,4 @@
-# Publishes firestore.rules when it changes on a release/** branch (and by hand).
+# Publishes firestore.rules when it changes on release/madunia-v5, the pinned production branch (and by hand from it). Other branches only run the tests.
 # The rules are compiled by Firebase before they go live; a rule with an error is rejected
 # and the old rules stay. Needs FIREBASE_SERVICE_ACCOUNT with the role Firebase Rules Admin.
 name: Firestore rules
@@ -35,7 +35,7 @@ jobs:
           npx firebase emulators:exec --only firestore --project demo-madunia "node test.mjs"
   rules:
     needs: test
-    if: startsWith(github.ref, 'refs/heads/release/') || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/release/madunia-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

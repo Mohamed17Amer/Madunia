@@ -1,12 +1,12 @@
 # Builds the Flutter web app and publishes it to Firebase Hosting (https://mdunia-4de29.web.app)
-# on every push to release/** (docs-only pushes are skipped) and by hand.
+# on every push to release/madunia-v5, the pinned production branch (docs-only pushes are skipped) and by hand.
 # Needs the secret FIREBASE_SERVICE_ACCOUNT (JSON key of a service account with
 # Firebase Hosting Admin + API Keys Viewer + Service Account User).
 name: Web -> Firebase Hosting
 run-name: Web -> Firebase Hosting (${{ github.ref_name }})
 on:
   push:
-    branches: ['release/**']
+    branches: ['release/madunia-v5']
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 concurrency:
@@ -17,6 +17,8 @@ permissions:
   checks: write
 jobs:
   deploy:
+    # Only the pinned production branch deploys, also when started by hand.
+    if: github.ref == 'refs/heads/release/madunia-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

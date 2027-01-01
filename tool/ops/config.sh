@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Shared settings + helpers for the ops scripts (sourced by every script here).
-# Change a value for one run like this:  APP_BRANCH=release/madunia-v7 bash tool/ops/deploy_web.sh
+# The production branch is pinned in .github/workflows (release/madunia-v5): only it deploys.
+# To move production to another branch, change it there AND here.
 set -euo pipefail
 
 APP_REPO=Mohamed17Amer/Madunia
