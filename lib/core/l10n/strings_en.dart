@@ -1596,4 +1596,6 @@ const Map<String, String> stringsEn = {
   'ride_pin_label': 'Place name (optional)',
   'ride_pin_here': 'I’m at the apartment now — use my location',
   'ride_pin_saved': 'Apartment location saved',
+  'profile_completion': 'Profile {p}%',
+  'profile_completion_hint': 'How complete the resident profile is: name, phone, WhatsApp, email, job, room, emergency contact, move-in date',
 };

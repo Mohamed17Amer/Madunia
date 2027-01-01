@@ -1597,4 +1597,6 @@ const Map<String, String> stringsAr = {
   'ride_pin_label': 'اسم المكان (اختياري)',
   'ride_pin_here': 'أنا في الشقة دلوقتي — استخدم موقعي',
   'ride_pin_saved': 'مكان الشقة اتحفظ',
+  'profile_completion': 'الملف {p}%',
+  'profile_completion_hint': 'نسبة اكتمال بيانات الساكن: الاسم، الموبايل، واتساب، الإيميل، الشغل، الأوضة، رقم للطوارئ، وتاريخ السكن',
 };

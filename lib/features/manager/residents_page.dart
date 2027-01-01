@@ -181,10 +181,26 @@ class _ResidentCard extends StatelessWidget {
                       ],
                     ),
                     const Gap(6),
-                    LinearProgressIndicator(
-                      value: r.profileCompletion,
-                      minHeight: 3,
-                      borderRadius: BorderRadius.circular(4),
+                    // How much of the resident's profile is filled (name, phone, WhatsApp,
+                    // email, job, room, emergency contact, move-in date).
+                    Tooltip(
+                      message: context.t('profile_completion_hint'),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: LinearProgressIndicator(
+                              value: r.profileCompletion,
+                              minHeight: 3,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const Gap(6),
+                          Text(
+                            context.tf('profile_completion', {'p': (r.profileCompletion * 100).round()}),
+                            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
