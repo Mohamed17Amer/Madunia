@@ -22,7 +22,8 @@ need_gh() {
 repo_of()   { [ "$1" = admin ] && echo "$ADMIN_REPO"   || echo "$APP_REPO"; }
 branch_of() { [ "$1" = admin ] && echo "$ADMIN_BRANCH" || echo "$APP_BRANCH"; }
 url_of()    { [ "$1" = admin ] && echo "$ADMIN_URL"    || echo "$APP_URL"; }
-targets()   { case "${1:-all}" in app) echo app;; admin) echo admin;; *) echo app admin;; esac; }
+# The admin app was retired (Jan 2027): "all" means the app only; "admin" still works by name.
+targets()   { case "${1:-all}" in admin) echo admin;; *) echo app;; esac; }
 
 # start_workflow REPO WORKFLOW_FILE BRANCH [-f key=value ...]  -> prints the new run id
 start_workflow() {
