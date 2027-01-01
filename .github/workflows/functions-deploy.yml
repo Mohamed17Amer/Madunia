@@ -1,12 +1,12 @@
 # Tests and deploys the Cloud Functions in functions/ (sign-in server) when they change
-# on release/**, and by hand. Needs FIREBASE_SERVICE_ACCOUNT with: Cloud Functions Admin,
+# on release/madunia-v5 (the pinned production branch), and by hand from it. Needs FIREBASE_SERVICE_ACCOUNT with: Cloud Functions Admin,
 # Cloud Run Admin, Cloud Build Editor, Artifact Registry Administrator, Service Usage Admin,
 # Service Account User. The functions run as madunia-functions@ (Cloud Datastore User +
 # Service Account Token Creator on itself, to sign the login tokens).
 name: Functions
 on:
   push:
-    branches: ['release/**']
+    branches: ['release/madunia-v5']
     paths: ['functions/**', 'firebase.json']
   pull_request:
     paths: ['functions/**']
@@ -33,7 +33,7 @@ jobs:
       - run: npm test
   deploy:
     needs: test
-    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || github.event_name == 'workflow_dispatch')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release/madunia-v5'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

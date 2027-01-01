@@ -7,3 +7,9 @@
 - المدير يحدد مكان الشقة من نفس الشاشة: يلزق لينك خرائط جوجل (أو الإحداثيات أو 29°57'59.6"N…)،
   أو «أنا في الشقة دلوقتي — استخدم موقعي». بيتحفظ في `apartments/{id}.geo` {lat, lng, label}.
 - `lib/core/location/geo_link.dart`: قراءة اللينكات + لينكات Uber وخرائط جوجل، وعليه `test/geo_link_test.dart`.
+
+## فرع الإنتاج متثبّت
+- النشر (الموقع، Firestore rules، Cloud Functions) وبناء الـ APK/AAB بقوا من `release/madunia-v5` بس —
+  حتى التشغيل اليدوي من Actions لازم يكون من الفرع ده.
+- أي فرع تاني (`feature/**` أو غيره) بيشغّل CI واختبارات الـ rules بس، من غير نشر.
+- علشان تغيّر فرع الإنتاج: غيّر `release/madunia-v5` في الـ 4 workflows وفي `tool/ops/config.sh`.
