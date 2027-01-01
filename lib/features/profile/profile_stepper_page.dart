@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +11,7 @@ import '../../core/models/apartment.dart';
 import '../../core/models/app_user.dart';
 import '../../core/services/activity_repo.dart';
 import '../../core/services/places_repo.dart';
+import '../../core/services/user_photos.dart';
 import '../../core/services/users_repo.dart';
 import '../../core/session/perms.dart';
 import '../../core/session/session_cubit.dart';
@@ -16,6 +19,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/usernames.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/image_editor.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/net_status.dart';
 import '../../core/widgets/ui.dart';
@@ -134,6 +138,8 @@ class _FormState extends State<_Form> {
   late final _bio = TextEditingController(text: t?.bio ?? '');
   late DateTime? _moveIn = t?.moveInDate;
   late int? _color = t?.avatarColor;
+  Uint8List? _newPhoto;
+  bool _removePhoto = false;
   late UserRole _role = t?.role ?? widget.newRole;
   late bool _active = t?.active ?? true;
   late String? _aptId = t?.apartmentId ?? widget.aptId;
@@ -245,6 +251,7 @@ class _FormState extends State<_Form> {
           if (_adminStep) 'extraPerms': _role == UserRole.resident ? _perms.toList() : <String>[],
         });
         if (_role == UserRole.buildingOwner) await _assignBuildings(id);
+        if (_newPhoto != null) await UserPhotos.set(id, _newPhoto!);
         await const ActivityRepo().log(_aptId, widget.me, 'resident_added', _username.text.trim());
       } else {
         if (_username.text.trim() != t!.uniqueName) fields['uniqueName'] = _username.text;
@@ -261,6 +268,11 @@ class _FormState extends State<_Form> {
           if (widget.me.isBuildingOwner) fields['apartmentId'] = _aptId;
         }
         await _users.update(t!.id, fields);
+        if (_newPhoto != null) {
+          await UserPhotos.set(t!.id, _newPhoto!);
+        } else if (_removePhoto && t!.photoRev != null) {
+          await UserPhotos.remove(t!.id);
+        }
         await const ActivityRepo().log(t!.apartmentId, widget.me, 'profile_edited', t!.displayName);
       }
       if (!mounted) return;
@@ -350,6 +362,15 @@ class _FormState extends State<_Form> {
     );
   }
 
+  Future<void> _pickProfilePhoto() async {
+    final bytes = await pickAndEditPhoto(context);
+    if (bytes == null || !mounted) return;
+    setState(() {
+      _newPhoto = bytes;
+      _removePhoto = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -363,6 +384,9 @@ class _FormState extends State<_Form> {
                   : (_username.text.isNotEmpty ? _username.text.characters.first : '?'),
               color: _color,
               size: 56,
+              bytes: _newPhoto,
+              userId: _removePhoto ? null : t?.id,
+              photoRev: _removePhoto ? null : t?.photoRev,
             ),
             const Gap(12),
             Expanded(
@@ -384,6 +408,25 @@ class _FormState extends State<_Form> {
                 ],
               ),
             ),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.add_a_photo_rounded),
+              label: Text(context.t(_newPhoto != null || (!_removePhoto && t?.photoRev != null) ? 'photo_change' : 'photo_add')),
+              onPressed: _pickProfilePhoto,
+            ),
+            if (_newPhoto != null || (!_removePhoto && t?.photoRev != null))
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: Text(context.t('photo_remove')),
+                onPressed: () => setState(() {
+                  _newPhoto = null;
+                  _removePhoto = true;
+                }),
+              ),
           ],
         ),
         if (widget.isNew) _field(_fullName, context.t('full_name'), Icons.person_rounded),

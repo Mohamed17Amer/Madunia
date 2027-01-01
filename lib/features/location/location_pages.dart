@@ -309,7 +309,7 @@ class PeopleLocationsPage extends StatelessWidget {
                       for (final u in sharing)
                         Card(
                           child: ListTile(
-                            leading: Avatar(text: u.initials, color: u.avatarColor),
+                            leading: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev),
                             title: Text(u.displayName),
                             subtitle: Text(u.hasLocation ? Dates.relative(u.lastLocAt, ar: context.isAr) : context.t('loc_no_fix')),
                             trailing: Wrap(

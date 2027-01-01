@@ -39,7 +39,7 @@ class MorePage extends StatelessWidget {
               Card(
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(14),
-                  leading: Avatar(text: me.initials, color: me.avatarColor, size: 52),
+                  leading: Avatar(text: me.initials, color: me.avatarColor, userId: me.id, photoRev: me.photoRev, size: 52),
                   title: Text(me.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

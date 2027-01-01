@@ -299,12 +299,12 @@ class _NewChatState extends State<_NewChat> {
                           ? CheckboxListTile(
                               value: _picked.contains(u.id),
                               onChanged: (v) => setState(() => v == true ? _picked.add(u.id) : _picked.remove(u.id)),
-                              secondary: Avatar(text: u.initials, color: u.avatarColor, size: 36),
+                              secondary: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev, size: 36),
                               title: Text(u.displayName),
                               subtitle: Text(Labels.role(context, u.role)),
                             )
                           : ListTile(
-                              leading: Avatar(text: u.initials, color: u.avatarColor, size: 36),
+                              leading: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev, size: 36),
                               title: Text(u.displayName),
                               subtitle: Text(Labels.role(context, u.role)),
                               onTap: () => _open(u),
@@ -833,7 +833,7 @@ class _ChatInfo extends StatelessWidget {
                 children: [
                   for (final u in members)
                     ListTile(
-                      leading: Avatar(text: u.initials, color: u.avatarColor, size: 36),
+                      leading: Avatar(text: u.initials, color: u.avatarColor, userId: u.id, photoRev: u.photoRev, size: 36),
                       title: Text(u.displayName),
                       subtitle: Text([
                         Labels.role(context, u.role),

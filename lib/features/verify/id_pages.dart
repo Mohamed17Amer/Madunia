@@ -223,7 +223,7 @@ class IdReviewPage extends StatelessWidget {
                   for (final r in people)
                     Card(
                       child: ExpansionTile(
-                        leading: Avatar(text: r.initials, color: r.avatarColor),
+                        leading: Avatar(text: r.initials, color: r.avatarColor, userId: r.id, photoRev: r.photoRev),
                         title: Text(r.displayName),
                         subtitle: Text(r.nationalId.isEmpty ? context.t('id_status_${r.idStatus}') : '${maskId(r.nationalId)} · ${context.t('id_status_${r.idStatus}')}'),
                         children: [

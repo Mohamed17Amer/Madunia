@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/developer.dart';
@@ -14,6 +13,7 @@ import '../../core/session/session_cubit.dart';
 import '../../core/utils/launch.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/image_editor.dart';
 import '../../core/widgets/item_actions.dart';
 import '../../core/widgets/ui.dart';
 import '../common/user_picker.dart';
@@ -453,18 +453,21 @@ class _DevEditorState extends State<_DevEditor> {
   }
 
   Future<void> _pickPhoto() async {
-    final x = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 400,
-      maxHeight: 400,
-      imageQuality: 70,
-    );
-    if (x == null) return;
-    final bytes = await x.readAsBytes();
-    if (bytes.length > 300 * 1024) {
-      if (mounted) setState(() => _error = context.t('dev_photo_big'));
+    final bytes = await pickAndEditPhoto(context, outputSize: 360);
+    if (bytes == null || !mounted) return;
+    if (bytes.length > 600 * 1024) {
+      setState(() => _error = context.t('dev_photo_big'));
       return;
     }
+    setState(() => _photo = base64Encode(bytes));
+  }
+
+  /// Re-open the current photo in the editor (crop / zoom / rotate again).
+  Future<void> _editPhoto() async {
+    final cur = _photo;
+    if (cur == null) return;
+    final bytes = await showImageEditor(context, base64Decode(cur), outputSize: 360);
+    if (bytes == null || !mounted) return;
     setState(() => _photo = base64Encode(bytes));
   }
 
@@ -560,6 +563,12 @@ class _DevEditorState extends State<_DevEditor> {
                 label: Text(context.t('dev_photo')),
                 onPressed: _pickPhoto,
               ),
+              if (_photo != null)
+                IconButton(
+                  tooltip: context.t('img_edit_title'),
+                  icon: const Icon(Icons.crop_rounded),
+                  onPressed: _editPhoto,
+                ),
               if (_photo != null)
                 IconButton(
                   tooltip: context.t('delete'),

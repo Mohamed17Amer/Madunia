@@ -102,7 +102,7 @@ class _FormState extends State<_Form> {
         children: [
           for (final r in d.residents)
             ListTile(
-              leading: Avatar(text: r.initials, color: r.avatarColor, size: 36),
+              leading: Avatar(text: r.initials, color: r.avatarColor, userId: r.id, photoRev: r.photoRev, size: 36),
               title: Text(r.displayName),
               trailing: d.apt.managerId == r.id ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.pop(context, r),

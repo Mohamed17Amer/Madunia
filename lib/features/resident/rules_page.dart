@@ -74,7 +74,7 @@ class RulesPage extends StatelessWidget {
                     SectionTitle(context.t('manager')),
                     Card(
                       child: ListTile(
-                        leading: Avatar(text: mgr.initials, color: mgr.avatarColor),
+                        leading: Avatar(text: mgr.initials, color: mgr.avatarColor, userId: mgr.id, photoRev: mgr.photoRev),
                         title: Text(mgr.displayName),
                         subtitle: mgr.phoneNumber.isEmpty ? null : Text(mgr.phoneNumber, textDirection: TextDirection.ltr),
                         trailing: (mgr.whatsapp.isNotEmpty || mgr.phoneNumber.isNotEmpty)
