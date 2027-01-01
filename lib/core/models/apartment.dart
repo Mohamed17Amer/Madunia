@@ -1,4 +1,5 @@
 import '../firebase/refs.dart';
+import '../location/geo_link.dart';
 import 'subscription.dart';
 
 /// One extra way to pay that the manager adds (Fawry, bank app, Telda,
@@ -125,6 +126,9 @@ class Apartment {
   final List<String> subShareExcluded;
   /// Receipts show the login username instead of the display name.
   final bool receiptShowsUsername;
+  /// Where the apartment is (set by the manager) — used by "order a ride".
+  final GeoPoint2? geo;
+  final String geoLabel;
 
   const Apartment({
     required this.id,
@@ -147,6 +151,8 @@ class Apartment {
     this.sub = Subscription.none,
     this.subShareExcluded = const [],
     this.receiptShowsUsername = false,
+    this.geo,
+    this.geoLabel = '',
   });
 
   /// Settings of one year; a year never set follows "share the book with residents".
@@ -172,6 +178,8 @@ class Apartment {
     sub: Subscription.fromMap(F.map(m['sub'])),
     subShareExcluded: F.strList(m['subShareExcluded']),
     receiptShowsUsername: m['receiptShowsUsername'] == true,
+    geo: GeoPoint2.fromMap(m['geo']),
+    geoLabel: F.str(F.map(m['geo'])['label']),
     ledgerYears: {
       for (final e in F.map(m['ledgerYears']).entries)
         if (int.tryParse(e.key) != null)
