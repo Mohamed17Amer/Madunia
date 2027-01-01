@@ -123,6 +123,8 @@ class Apartment {
   final Subscription sub;
   /// People the manager left out of the monthly subscription share.
   final List<String> subShareExcluded;
+  /// Receipts show the login username instead of the display name.
+  final bool receiptShowsUsername;
 
   const Apartment({
     required this.id,
@@ -144,6 +146,7 @@ class Apartment {
     this.ledgerYears = const {},
     this.sub = Subscription.none,
     this.subShareExcluded = const [],
+    this.receiptShowsUsername = false,
   });
 
   /// Settings of one year; a year never set follows "share the book with residents".
@@ -168,6 +171,7 @@ class Apartment {
     chatEnabled: F.boolean(m['chatEnabled'], true),
     sub: Subscription.fromMap(F.map(m['sub'])),
     subShareExcluded: F.strList(m['subShareExcluded']),
+    receiptShowsUsername: m['receiptShowsUsername'] == true,
     ledgerYears: {
       for (final e in F.map(m['ledgerYears']).entries)
         if (int.tryParse(e.key) != null)

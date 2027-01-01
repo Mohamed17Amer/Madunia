@@ -1571,4 +1571,6 @@ const Map<String, String> stringsEn = {
   'greet_m_mawlid': 'Blessings on the Prophet’s birthday ﷺ',
   'greet_t_hijri': 'Happy Hijri New Year',
   'greet_m_hijri': 'Wishing you a blessed Hijri new year 🌙',
+  'receipt_name_display': 'Display name',
+  'receipt_name_username': 'Login username',
 };
